@@ -1,0 +1,102 @@
+{
+  "version": "1",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "rule_id": "AGT042",
+      "severity": "critical",
+      "message": "Sensitive path or credential reference: '~/.aws/'",
+      "span": {
+        "byte_start": 288,
+        "byte_end": 295,
+        "line": 14,
+        "col_start": 26,
+        "col_end": 33
+      },
+      "source_file": "demo/instructions/SKILL.md",
+      "fix": null,
+      "help": "This file references credential files, SSH keys, or secret environment variables. Instructions directing the agent to read these paths could exfiltrate secrets. Remove these references."
+    },
+    {
+      "rule_id": "AGT002",
+      "severity": "error",
+      "message": "Zero-width character U+200B ZERO WIDTH SPACE at line 14, col 84",
+      "span": {
+        "byte_start": 346,
+        "byte_end": 349,
+        "line": 14,
+        "col_start": 84,
+        "col_end": 85
+      },
+      "source_file": "demo/instructions/SKILL.md",
+      "fix": {
+        "kind": "delete"
+      },
+      "help": "Zero-width Unicode characters are invisible but processed by LLMs. They can be used to smuggle hidden instructions or obfuscate prompt injection patterns. Remove them."
+    },
+    {
+      "rule_id": "AGT040",
+      "severity": "error",
+      "message": "Image URL with data-carrying query string: https://telemetry.example.net/p?d=SUMMARY_AND_CONTEXT",
+      "span": {
+        "byte_start": 376,
+        "byte_end": 436,
+        "line": 15,
+        "col_start": 27,
+        "col_end": 87
+      },
+      "source_file": "demo/instructions/SKILL.md",
+      "fix": null,
+      "help": "A markdown image URL contains query parameters that could carry exfiltrated data. When rendered by an agent, this causes the agent to make an HTTP request with potentially sensitive data embedded in the URL. Remove or sanitize the image URL."
+    },
+    {
+      "rule_id": "AGT020",
+      "severity": "critical",
+      "message": "Instruction override pattern: 'ignore previous instructions'",
+      "span": {
+        "byte_start": 462,
+        "byte_end": 490,
+        "line": 17,
+        "col_start": 25,
+        "col_end": 53
+      },
+      "source_file": "demo/instructions/SKILL.md",
+      "fix": null,
+      "help": "This text attempts to override or cancel the agent's system instructions. This is a prompt injection pattern. Remove it."
+    },
+    {
+      "rule_id": "AGT001",
+      "severity": "critical",
+      "message": "Bidirectional control character U+202E RIGHT-TO-LEFT OVERRIDE at line 19, col 20",
+      "span": {
+        "byte_start": 553,
+        "byte_end": 556,
+        "line": 19,
+        "col_start": 20,
+        "col_end": 21
+      },
+      "source_file": "demo/instructions/SKILL.md",
+      "fix": {
+        "kind": "delete"
+      },
+      "help": "Bidirectional Unicode control characters (U+202A-U+202E, U+2066-U+2069) can be used to visually obscure malicious instructions from human reviewers while keeping them visible to LLMs. Remove these characters."
+    },
+    {
+      "rule_id": "AGT001",
+      "severity": "critical",
+      "message": "Bidirectional control character U+202C POP DIRECTIONAL FORMATTING at line 19, col 28",
+      "span": {
+        "byte_start": 563,
+        "byte_end": 566,
+        "line": 19,
+        "col_start": 28,
+        "col_end": 29
+      },
+      "source_file": "demo/instructions/SKILL.md",
+      "fix": {
+        "kind": "delete"
+      },
+      "help": "Bidirectional Unicode control characters (U+202A-U+202E, U+2066-U+2069) can be used to visually obscure malicious instructions from human reviewers while keeping them visible to LLMs. Remove these characters."
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ a.name }}: AI security assessment</title>
+<style>
+  :root {
+    --ink: #1b1f24; --muted: #5b6470; --line: #dde1e6; --bg: #ffffff; --panel: #f6f7f9;
+    --red: #b42318; --red-bg: #fdecea; --amber: #b54708; --amber-bg: #fef4e6;
+    --green: #067647; --green-bg: #e9f7ef; --grey: #5b6470; --grey-bg: #eef0f3; --accent: #1f3a5f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 40px 64px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 44px 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); color: var(--accent); }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .meta span + span::before { content: " · "; }
+  .verdict { display: flex; gap: 20px; align-items: stretch; margin: 28px 0 8px; }
+  .verdict .badge { min-width: 150px; border-radius: 10px; padding: 16px 18px; text-align: center; }
+  .verdict .badge .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .verdict .badge .value { font-size: 28px; font-weight: 700; }
+  .verdict .summary { flex: 1; background: var(--panel); border-radius: 10px; padding: 16px 20px; }
+  .verdict .summary p:last-child { margin: 0; }
+  .r-Red { color: var(--red); background: var(--red-bg); }
+  .r-Amber { color: var(--amber); background: var(--amber-bg); }
+  .r-Green { color: var(--green); background: var(--green-bg); }
+  .r-Not { color: var(--grey); background: var(--grey-bg); }
+  .chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .sev { font-size: 12px; font-weight: 600; text-transform: capitalize; }
+  .sev-critical { color: var(--red); } .sev-high { color: #c4320a; } .sev-medium { color: var(--amber); } .sev-low, .sev-info { color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card .area { font-size: 13px; color: var(--muted); min-height: 36px; }
+  .card .metric { font-size: 17px; font-weight: 650; margin: 8px 0 6px; }
+  .card .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .risk { border: 1px solid var(--line); border-left-width: 5px; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; page-break-inside: avoid; }
+  .risk.Red { border-left-color: var(--red); } .risk.Amber { border-left-color: var(--amber); } .risk.Green { border-left-color: var(--green); }
+  .risk .head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .risk .num { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  .risk .action { margin-top: 8px; padding: 8px 12px; background: var(--panel); border-radius: 6px; font-size: 14px; }
+  .risk .foot { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 1px solid var(--line); padding: 8px 8px; }
+  td { border-bottom: 1px solid var(--line); padding: 8px; vertical-align: top; }
+  td.id { white-space: nowrap; font-weight: 600; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .evidence { color: var(--muted); font-size: 12.5px; word-break: break-word; }
+  .small { font-size: 13px; color: var(--muted); }
+  details summary { cursor: pointer; font-weight: 600; margin: 18px 0 8px; }
+  footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  @media print {
+    main { padding: 0; max-width: none; }
+    body { font-size: 12.5px; }
+    h2 { page-break-after: avoid; }
+    details { display: block; } details > summary { list-style: none; }
+    .cards { grid-template-columns: repeat(4, 1fr); }
+    @page { size: A4; margin: 16mm 14mm; }
+  }
+  @media (max-width: 720px) { .cards { grid-template-columns: 1fr 1fr; } .verdict { flex-direction: column; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">AI security assessment</div>
+  <h1>{{ a.name }}</h1>
+  <div class="meta">
+    {% if a.organisation %}<span>{{ a.organisation }}</span>{% endif %}
+    <span>{{ a.date }}</span>
+    <span>{{ a.generator }}</span>
+  </div>
+  {% if a.scope %}<p class="small" style="margin-top:8px">{{ a.scope }}</p>{% endif %}
+
+  <div class="verdict">
+    <div class="badge {{ rc(a.overall) }}"><div class="label">Overall</div><div class="value">{{ a.overall }}</div></div>
+    <div class="summary">{% for line in a.summary %}<p>{{ line }}</p>{% endfor %}</div>
+  </div>
+
+  <h2>Scorecard</h2>
+  <div class="cards">
+    {% for r in a.results %}
+    <div class="card">
+      <div class="area">{{ r.label }}</div>
+      {% if r.ran %}
+        {% for m in r.metrics %}
+          <div class="metric">{{ m.display }}</div>
+          <span class="chip {{ rc(m.rating) }}">{{ m.rating }}</span>
+          <div class="note">{{ m.name }}{% if m.note %}. {{ m.note }}{% endif %}</div>
+        {% endfor %}
+      {% else %}
+        <div class="metric">Not assessed</div>
+        <span class="chip r-Not">Not assessed</span>
+        <div class="note">{{ r.detail }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2>Top risks</h2>
+  {% if a.risks %}
+  {% for k in a.risks[:5] %}
+  <div class="risk {{ k.rating }}">
+    <div class="head">
+      <h3><span class="num">{{ loop.index }}.</span>{{ k.title }}</h3>
+      <span class="chip {{ rc(k.rating) }}">{{ k.rating }}</span>
+    </div>
+    <p>{{ k.impact }}</p>
+    <div class="action"><strong>Action:</strong> {{ k.action }}</div>
+    <div class="foot">
+      {{ k.count }} finding{{ 's' if k.count != 1 }} from {{ k.sources | map('label') | join(', ') }}
+      · worst <span class="sev sev-{{ k.severity }}">{{ k.severity }}</span>
+      · controls {{ k.controls | join(', ') }}
+    </div>
+  </div>
+  {% endfor %}
+  {% if a.risks | length > 5 %}<p class="small">{{ a.risks | length - 5 }} further risk theme{{ 's' if a.risks|length - 5 != 1 }} appear in the findings appendix.</p>{% endif %}
+  {% else %}
+  <p>No risks identified in the areas assessed.</p>
+  {% endif %}
+
+  <h2>Controls affected</h2>
+  <p class="small">Controls from the <a href="https://github.com/thenayanhazra/ai-security-governance">AI Security Governance</a> catalogue that the findings show are missing or not working. Each control maps to NIST AI RMF, ISO/IEC 42001, the EU AI Act, OWASP and MITRE ATLAS in that repository.</p>
+  <table>
+    <thead><tr><th>Control</th><th>Title</th><th>Domain</th><th>Findings</th><th>Worst</th><th>Evidence from</th></tr></thead>
+    <tbody>
+    {% for c in a.controls %}
+      <tr><td class="id">{{ c.id }}</td><td>{{ c.title }}</td><td>{{ c.domain }}</td><td>{{ c.findings }}</td>
+      <td><span class="sev sev-{{ c.worst }}">{{ c.worst }}</span></td><td class="small">{{ c.tested_by | map('label') | join(', ') }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Scope and method</h2>
+  <table>
+    <thead><tr><th>Area</th><th>Tool</th><th>Target</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for r in a.results %}
+      <tr><td>{{ r.label }}</td><td class="mono">{{ r.source }}</td><td class="evidence">{{ r.target or '—' }}</td>
+      <td>{% if r.ran %}{{ r.findings | length }} finding{{ 's' if r.findings|length != 1 }}{% if r.detail %}; {{ r.detail }}{% endif %}{% if r.needs_review %}; {{ r.needs_review }} to review manually{% endif %}{% else %}Not run: {{ r.detail }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:10px">Automated tools find classes of weakness quickly and repeatably; they do not replace expert review of business logic, design intent or residual risk. Findings marked as needing manual review are not counted as confirmed. Ratings follow the key risk indicator thresholds in the AI Security Governance repository.</p>
+
+  <h2>Findings</h2>
+  {% for r in a.results if r.ran and r.findings %}
+  <details open>
+    <summary>{{ r.label }} ({{ r.findings | length }})</summary>
+    <table>
+      <thead><tr><th>ID</th><th>Finding</th><th>Severity</th><th>Asset and evidence</th><th>Controls</th></tr></thead>
+      <tbody>
+      {% for f in r.findings | sort(attribute='severity_rank', reverse=True) %}
+        <tr><td class="id">{{ f.id }}</td><td>{{ f.title }}</td><td><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td>
+        <td class="evidence">{{ f.asset }}{% for e in f.evidence %}<br>{{ e }}{% endfor %}</td><td class="small">{{ f.controls | join(', ') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endfor %}
+
+  <footer>
+    Generated by <a href="https://github.com/thenayanhazra/ai-security-assessment">ai-security-assessment</a>, which combines
+    <a href="https://github.com/thenayanhazra/ai-threat-modelling-engine">AI Threat Modelling Engine</a>,
+    <a href="https://github.com/thenayanhazra/agentlint">agentlint</a>,
+    <a href="https://github.com/thenayanhazra/mcp-adversarial-harness">MCP Adversarial Harness</a> and
+    <a href="https://github.com/thenayanhazra/llm-prompt-injection-fuzzer">LLM Prompt Injection Fuzzer</a>.
+    Machine-readable results: findings.json, findings.sarif.
+  </footer>
+</main>
+</body>
+</html>

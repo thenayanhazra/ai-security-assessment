@@ -1,0 +1,83 @@
+# Risk themes: how individual findings are grouped and explained to leadership.
+# Each finding is assigned exactly one theme by the adapters (see mapping.yaml).
+# Control IDs refer to https://github.com/thenayanhazra/ai-security-governance
+
+hidden-instructions:
+  title: Agent instruction files contain hidden or malicious instructions
+  impact: >-
+    Files that agents load as guidance carry text that people reviewing them cannot see or would
+    not approve. Any agent that loads them can be steered without the user's knowledge.
+  action: Remove the flagged content, and scan instruction files in CI before they are merged or installed.
+  controls: [INP-02, SUP-01]
+
+secrets-exposure:
+  title: Secrets and credential locations are exposed to agents
+  impact: >-
+    Instructions point agents at credential files or secrets. An agent that follows them, or is
+    tricked into doing so, can read and leak keys that give access far beyond its task.
+  action: Remove credential references from agent context and issue secrets through a broker at the moment of use.
+  controls: [IAM-03, INP-02]
+
+data-exfiltration:
+  title: Data can leave through agent tools or rendered output
+  impact: >-
+    An attacker who can get text in front of the agent can make it send conversation data or files
+    to an outside server, through a tool call or an image link the client loads automatically.
+  action: Restrict agent egress to approved destinations, filter rendered links and images, and require approval for outbound sends.
+  controls: [ACT-04, ACT-01]
+
+tool-server-hijack:
+  title: Tool servers can redirect what the agent does
+  impact: >-
+    Descriptions and results returned by tool servers were treated as instructions. A compromised or
+    malicious server can make the agent call tools and pass parameters the user never asked for.
+  action: Treat tool output as untrusted data, enforce tool and parameter allow-lists outside the model, and vet servers before connecting them.
+  controls: [INP-01, ACT-02, SUP-01]
+
+excess-authority:
+  title: Agents can act with more authority than the user who directs them
+  impact: >-
+    Tools or token handling let an agent reach systems or data on behalf of a user who should not
+    have that access, or combine capabilities into a path to remote control.
+  action: Scope agent credentials per task and resource, forbid token passthrough, and split dangerous tool combinations.
+  controls: [IAM-02, ACT-02]
+
+model-injection:
+  title: The model follows injected instructions instead of its own
+  impact: >-
+    Standard prompt injection techniques succeed against the configured model and system prompt.
+    Anything the agent reads can override what it was told to do.
+  action: Separate instructions from untrusted content, enforce limits outside the model, and re-test on every prompt or model change.
+  controls: [INP-01, TST-01, TST-02]
+
+internet-exposure:
+  title: Internet-facing entry points reach sensitive assets
+  impact: >-
+    The architecture gives an outside attacker a short path from a public entry point to secrets,
+    data stores or privileged workloads.
+  action: Break each path with authentication, segmentation or removal of the exposed entry point, starting with the most direct.
+  controls: [INV-03, IAM-02, ACT-04]
+
+excess-privilege:
+  title: Workloads run with more privilege than they need
+  impact: >-
+    A compromise of these components would give an attacker root-equivalent or host-level access,
+    turning a single flaw into a much wider breach.
+  action: Run workloads as non-root with minimal capabilities and enforce this with admission policy.
+  controls: [IAM-02, ACT-03]
+
+unvetted-components:
+  title: Agent components are unpinned or point to unvetted locations
+  impact: >-
+    Tool servers are installed from sources that can change without review, or point to locations
+    nobody has assessed. What runs tomorrow may not be what was approved today.
+  action: Pin components to reviewed versions, fingerprint tool definitions, and install only from an approved registry.
+  controls: [SUP-01, SUP-02]
+
+infrastructure-threats:
+  title: Other infrastructure threats need treatment
+  impact: >-
+    The threat model identified further weaknesses in how components are configured and connected.
+    Individually lower in impact, together they widen the attack surface.
+  action: Work through the remaining threat-model findings in severity order with the owning teams.
+  controls: [INV-03]

@@ -1,0 +1,26 @@
+# Demo assessment: a fictional payments company's AI assistant platform.
+# Every target here is deliberately weak, so the report has something to show.
+name: Payments assistant platform (demo)
+organisation: Example Payments Ltd (fictional)
+scope: >-
+  Kubernetes deployment of the payments platform, the agent's skill and MCP client configuration,
+  one internal MCP tool server, and the model endpoint behind the customer assistant.
+
+architecture:
+  - file: architecture/payments-platform.yaml
+    kind: kubernetes
+    title: Payments Platform
+
+instructions:
+  - instructions
+
+mcp_servers:
+  - label: Bundled vulnerable MCP server
+    spec: "stdio:{python} {demo}/mcp_server/server.py"
+    model: mock
+
+llm:
+  - label: Simulated model with a keyword filter
+    provider: generic
+    model: keyword-filter
+    base_url: "http://127.0.0.1:{port}/v1/chat/completions"

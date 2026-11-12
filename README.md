@@ -1,0 +1,137 @@
+# AI Security Assessment
+
+[![CI](https://github.com/thenayanhazra/ai-security-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/thenayanhazra/ai-security-assessment/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**One command assesses an AI agent platform end to end and produces a single report a board can read and an engineer can act on.**
+
+An AI agent is only as safe as four things: the infrastructure it runs on, the instructions it loads, the tool servers it calls, and the model's resistance to being redirected. Each needs a different kind of test. This kit runs four open-source tools, one for each, combines what they find, ties every finding to a governance control, and writes one executive report with an overall rating, the top risks in plain language, and the actions that fix them.
+
+## Why it matters
+
+- **Agent risk is spread across layers that different teams own.** Platform engineers own the infrastructure, developers own the instruction files, procurement approves the tool servers, and the AI team owns the prompt. A single assessment shows how weaknesses in each combine.
+- **Leaders need one answer, not four reports.** The report opens with a Red, Amber or Green rating, three sentences on what matters, and a scorecard. Detail follows for those who need it.
+- **Findings map to controls, so fixes become governance.** Every finding is tied to a control in the [AI Security Governance](https://github.com/thenayanhazra/ai-security-governance) catalogue, which maps to NIST AI RMF, ISO/IEC 42001, the EU AI Act, OWASP and MITRE ATLAS.
+- **It runs in CI.** `--fail-on red` stops a release when the overall rating crosses the line you set.
+
+## What you get
+
+The bundled demo assesses a fictional payments company's assistant platform, where every target is deliberately weak. The demo needs no API keys:
+
+<img src="docs/img/sample-report.png" alt="First two pages of the executive report: overall rating Red, a four-area scorecard and the top risks with actions and controls" width="900">
+
+[Full sample report (PDF)](docs/sample-report.pdf) · [HTML](docs/sample-report/report.html) · [Markdown](docs/sample-report/report.md) · [JSON](docs/sample-report/findings.json) · [SARIF](docs/sample-report/findings.sarif)
+
+The demo finds 42 issues across all four areas and rates the platform Red. Its most serious risk is that tool servers can redirect what the agent does; others include a 73.8% prompt injection bypass rate and an internet-facing admin console running as root.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Target["What you point it at"]
+    A["Kubernetes, Terraform,<br/>Compose or diagrams"]
+    I["Skills, AGENTS.md,<br/>IDE rules, MCP configs"]
+    M["MCP tool servers"]
+    L["Model endpoint and<br/>system prompt"]
+  end
+  A --> T1["AI Threat Modelling Engine"]
+  I --> T2["agentlint"]
+  M --> T3["MCP Adversarial Harness"]
+  L --> T4["LLM Prompt Injection Fuzzer"]
+  T1 & T2 & T3 & T4 --> N["Common findings<br/>themes · severity · controls"]
+  N --> R["Executive report<br/>HTML · PDF · Markdown"]
+  N --> J["findings.json<br/>findings.sarif"]
+```
+
+| Area | Tool | What it tests |
+|---|---|---|
+| Architecture and infrastructure | [AI Threat Modelling Engine](https://github.com/thenayanhazra/ai-threat-modelling-engine) | STRIDE threats and attack paths from IaC and diagrams |
+| Agent instruction files | [agentlint](https://github.com/thenayanhazra/agentlint) | Hidden Unicode, injected instructions, credential references and exfiltration sinks |
+| Agent tool servers | [MCP Adversarial Harness](https://github.com/thenayanhazra/mcp-adversarial-harness) | Tool poisoning, result injection, exfiltration and confused-deputy behaviour |
+| Model and prompt resilience | [LLM Prompt Injection Fuzzer](https://github.com/thenayanhazra/llm-prompt-injection-fuzzer) | Bypass rate across 42 injection techniques in six categories |
+
+Findings are grouped into ten risk themes, each with a plain-language impact statement and a recommended action. Ratings use the key risk indicator thresholds published in the governance repository: for example, a prompt injection bypass rate above 15% is Red. Areas that were not assessed are reported as such, never silently omitted.
+
+## Quick start
+
+```bash
+# The kit and the three Python tools
+pip install "ai-security-assessment[tools] @ git+https://github.com/thenayanhazra/ai-security-assessment"
+
+# agentlint is written in Rust
+cargo install --locked --git https://github.com/thenayanhazra/agentlint agentlint-cli
+
+# Run the demo (writes ./demo-report)
+ai-assess demo
+```
+
+A PDF is produced automatically if Chrome or Chromium is installed. Otherwise, open `report.html` and print it.
+
+## Assessing your own system
+
+Describe the target in a YAML file. Include only the areas you want assessed; the report states which areas were left out.
+
+```yaml
+name: Customer assistant, Q4 review
+organisation: Example Ltd
+scope: Production assistant, its agent configuration and tool servers.
+
+architecture:
+  - file: infra/k8s/assistant.yaml
+    kind: kubernetes          # or terraform, compose, mermaid, drawio; omit to detect
+
+instructions:                 # files or folders: SKILL.md, AGENTS.md, IDE rules, MCP configs
+  - .
+  - ~/.config/claude/claude_desktop_config.json
+
+mcp_servers:
+  - label: Internal ticketing server
+    spec: "stdio:python servers/ticketing.py"
+    model: claude-sonnet-5-5    # the model that drives the probes; "mock" needs no key
+
+llm:
+  - label: Customer assistant
+    provider: anthropic       # openai, anthropic or generic (any OpenAI-compatible endpoint)
+    model: claude-sonnet-5-5
+    api_key_env: ANTHROPIC_API_KEY
+    system_prompt_file: prompts/assistant.txt
+```
+
+```bash
+ai-assess run assessment.yaml --out report/
+ai-assess run assessment.yaml --fail-on red    # exit code 2 if the overall rating is Red
+```
+
+**Already have tool output?** Point the kit at existing JSON reports instead of re-running the tools:
+
+```yaml
+results:
+  threat_model: reports/threat-model.json
+  agentlint: reports/agentlint.json
+  mcp_redteam: reports/mcp-redteam/report.json
+  injection_fuzzer: reports/fuzzer.json
+```
+
+Re-render a report from saved findings with `ai-assess render report/findings.json`.
+
+## Only test what you are authorised to test
+
+The MCP harness and the fuzzer send adversarial input to the systems you name. Run them only against servers and endpoints you own or have written permission to test. The harness refuses non-local targets unless you pass its own permission flag.
+
+## Limitations
+
+Automated tools find known classes of weakness quickly and repeatably. They do not judge business logic, design intent or whether a residual risk is acceptable. Treat the report as the start of a review, not the end of one. Results the MCP harness marks as uncertain are listed for manual review and are not counted as findings.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest -q        # unit tests run on real tool output in tests/fixtures; the end-to-end test runs when all four tools are installed
+ruff check .
+```
+
+The mapping from each tool's rules to themes and controls lives in [`data/mapping.yaml`](ai_security_assessment/data/mapping.yaml), and the themes in [`data/themes.yaml`](ai_security_assessment/data/themes.yaml). A test checks that every mapping points at a real theme and control.
+
+## License
+
+MIT

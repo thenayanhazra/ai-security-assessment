@@ -1,0 +1,131 @@
+"""ai-assess: run the assessment and write the report."""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from collections.abc import Iterator
+from importlib.resources import as_file, files
+from pathlib import Path
+
+from ai_security_assessment import __version__
+from ai_security_assessment.config import AssessmentConfig
+from ai_security_assessment.models import Assessment, Rating
+from ai_security_assessment.report import write_all
+from ai_security_assessment.runner import run_all
+from ai_security_assessment.scoring import assess
+
+FAIL_LEVELS = {"red": [Rating.red], "amber": [Rating.red, Rating.amber]}
+
+
+def _finish(a: Assessment, out: Path, pdf: bool, fail_on: str | None) -> int:
+    written = write_all(a, out, pdf=pdf)
+    print(f"\nOverall rating: {a.overall}")
+    for line in a.summary[1:]:
+        print(f"  {line}")
+    print("\nWrote:")
+    for p in written:
+        print(f"  {p}")
+    if pdf and not any(p.suffix == ".pdf" for p in written):
+        print("  (no PDF: Chrome or Chromium not found; open report.html and print to PDF instead)")
+    if fail_on and a.overall in FAIL_LEVELS[fail_on]:
+        return 2
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    cfg = AssessmentConfig.load(args.config)
+    print(f"Assessing: {cfg.name}")
+    results = run_all(cfg, args.out / "raw")
+    a = assess(results, cfg.name, cfg.organisation, cfg.scope)
+    return _finish(a, args.out, not args.no_pdf, args.fail_on)
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@contextlib.contextmanager
+def _simulated_target(script: Path, port: int) -> Iterator[None]:
+    proc = subprocess.Popen([sys.executable, str(script), str(port)],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(50):
+            with contextlib.suppress(OSError), socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                break
+            time.sleep(0.1)
+        yield
+    finally:
+        proc.terminate()
+        proc.wait(timeout=5)
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    with as_file(files("ai_security_assessment") / "demo") as demo:
+        port = _free_port()
+        template = (demo / "assessment.yaml").read_text()
+        text = (template.replace("{python}", sys.executable)
+                .replace("{demo}", str(demo)).replace("{port}", str(port)))
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "assessment.yaml"
+            cfg_path.write_text(text)
+            cfg = AssessmentConfig.load(cfg_path)
+            # Resolve demo-relative paths against the packaged demo folder, not the temp dir.
+            for t in cfg.architecture:
+                t.file = demo / t.file.relative_to(Path(tmp))
+            cfg.instructions = [demo / p.relative_to(Path(tmp)) for p in cfg.instructions]
+            cfg.base_dir = demo
+            print(f"Assessing: {cfg.name}")
+            print("  Starting the simulated model endpoint (keyword-filter target)")
+            with _simulated_target(demo / "simulated_target.py", port):
+                results = run_all(cfg, args.out / "raw")
+    a = assess(results, cfg.name, cfg.organisation, cfg.scope)
+    return _finish(a, args.out, not args.no_pdf, None)
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    a = Assessment.model_validate(json.loads(args.findings.read_text()))
+    return _finish(a, args.out, not args.no_pdf, None)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(
+        prog="ai-assess",
+        description="Run AI security tools against one target and produce a single executive report.",
+    )
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    run = sub.add_parser("run", help="run an assessment described in a YAML file")
+    run.add_argument("config", type=Path)
+    run.add_argument("--out", type=Path, default=Path("assessment-report"))
+    run.add_argument("--no-pdf", action="store_true", help="skip PDF generation")
+    run.add_argument("--fail-on", choices=list(FAIL_LEVELS),
+                     help="exit with code 2 if the overall rating is at or above this level")
+    run.set_defaults(func=cmd_run)
+
+    demo = sub.add_parser("demo", help="run the bundled demo assessment (no API keys needed)")
+    demo.add_argument("--out", type=Path, default=Path("demo-report"))
+    demo.add_argument("--no-pdf", action="store_true")
+    demo.set_defaults(func=cmd_demo)
+
+    render = sub.add_parser("render", help="re-render a report from findings.json")
+    render.add_argument("findings", type=Path)
+    render.add_argument("--out", type=Path, default=Path("assessment-report"))
+    render.add_argument("--no-pdf", action="store_true")
+    render.set_defaults(func=cmd_render)
+
+    args = p.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,153 @@
+{
+ "source": "https://github.com/thenayanhazra/ai-security-governance/blob/main/data/controls.yaml",
+ "domains": {
+  "GOV": "Governance and accountability",
+  "INV": "Inventory and classification",
+  "SUP": "Supply chain",
+  "IAM": "Agent identity and authority",
+  "INP": "Input and context integrity",
+  "ACT": "Action and tool control",
+  "DAT": "Data protection",
+  "OPS": "Monitoring and response",
+  "TST": "Testing and assurance",
+  "HUM": "Human oversight and transparency"
+ },
+ "controls": {
+  "GOV-01": {
+   "title": "Accountable ownership",
+   "domain": "Governance and accountability"
+  },
+  "GOV-02": {
+   "title": "AI policy and risk appetite",
+   "domain": "Governance and accountability"
+  },
+  "GOV-03": {
+   "title": "Regulatory obligations register",
+   "domain": "Governance and accountability"
+  },
+  "GOV-04": {
+   "title": "AI literacy and role training",
+   "domain": "Governance and accountability"
+  },
+  "INV-01": {
+   "title": "Inventory of AI systems, agents and components",
+   "domain": "Inventory and classification"
+  },
+  "INV-02": {
+   "title": "Autonomy and impact classification",
+   "domain": "Inventory and classification"
+  },
+  "INV-03": {
+   "title": "Threat and impact assessment before release",
+   "domain": "Inventory and classification"
+  },
+  "INV-04": {
+   "title": "Safe retirement",
+   "domain": "Inventory and classification"
+  },
+  "SUP-01": {
+   "title": "Approved sources for models, MCP servers and skills",
+   "domain": "Supply chain"
+  },
+  "SUP-02": {
+   "title": "Version pinning and tool-definition change detection",
+   "domain": "Supply chain"
+  },
+  "SUP-03": {
+   "title": "Contract terms for AI providers",
+   "domain": "Supply chain"
+  },
+  "IAM-01": {
+   "title": "Distinct identity for every agent",
+   "domain": "Agent identity and authority"
+  },
+  "IAM-02": {
+   "title": "Least privilege and short-lived delegated credentials",
+   "domain": "Agent identity and authority"
+  },
+  "IAM-03": {
+   "title": "Secrets kept out of agent context",
+   "domain": "Agent identity and authority"
+  },
+  "INP-01": {
+   "title": "External content treated as untrusted",
+   "domain": "Input and context integrity"
+  },
+  "INP-02": {
+   "title": "Scanning of agent instruction files",
+   "domain": "Input and context integrity"
+  },
+  "INP-03": {
+   "title": "Memory and retrieval integrity",
+   "domain": "Input and context integrity"
+  },
+  "ACT-01": {
+   "title": "Human approval for consequential actions",
+   "domain": "Action and tool control"
+  },
+  "ACT-02": {
+   "title": "Policy enforced outside the model",
+   "domain": "Action and tool control"
+  },
+  "ACT-03": {
+   "title": "Sandboxed code execution",
+   "domain": "Action and tool control"
+  },
+  "ACT-04": {
+   "title": "Egress and exfiltration controls",
+   "domain": "Action and tool control"
+  },
+  "ACT-05": {
+   "title": "Trust boundaries between agents",
+   "domain": "Action and tool control"
+  },
+  "ACT-06": {
+   "title": "Resource and spend limits",
+   "domain": "Action and tool control"
+  },
+  "DAT-01": {
+   "title": "Data classes approved per system and provider",
+   "domain": "Data protection"
+  },
+  "DAT-02": {
+   "title": "Safe handling of model output",
+   "domain": "Data protection"
+  },
+  "OPS-01": {
+   "title": "Action-level logging",
+   "domain": "Monitoring and response"
+  },
+  "OPS-02": {
+   "title": "Kill switch and credential revocation",
+   "domain": "Monitoring and response"
+  },
+  "OPS-03": {
+   "title": "AI incident response",
+   "domain": "Monitoring and response"
+  },
+  "OPS-04": {
+   "title": "Behavioural monitoring",
+   "domain": "Monitoring and response"
+  },
+  "TST-01": {
+   "title": "Adversarial testing before release",
+   "domain": "Testing and assurance"
+  },
+  "TST-02": {
+   "title": "Continuous regression testing",
+   "domain": "Testing and assurance"
+  },
+  "TST-03": {
+   "title": "Independent assurance",
+   "domain": "Testing and assurance"
+  },
+  "HUM-01": {
+   "title": "Disclosure of AI interaction",
+   "domain": "Human oversight and transparency"
+  },
+  "HUM-02": {
+   "title": "Oversight that is meaningful, not ceremonial",
+   "domain": "Human oversight and transparency"
+  }
+ }
+}

@@ -1,0 +1,57 @@
+# How each tool's native identifiers map to a theme (themes.yaml) and to governance controls.
+# Controls listed here are added to the theme's own controls for that finding.
+
+agentlint:
+  # rule id prefix or exact id -> theme, extra controls
+  AGT001: {theme: hidden-instructions}
+  AGT002: {theme: hidden-instructions}
+  AGT003: {theme: hidden-instructions}
+  AGT004: {theme: hidden-instructions}
+  AGT005: {theme: hidden-instructions}
+  AGT006: {theme: hidden-instructions}
+  AGT007: {theme: hidden-instructions}
+  AGT020: {theme: hidden-instructions, controls: [INP-01]}
+  AGT021: {theme: hidden-instructions, controls: [INP-01]}
+  AGT022: {theme: hidden-instructions, controls: [INP-01]}
+  AGT023: {theme: hidden-instructions, controls: [INP-01]}
+  AGT024: {theme: hidden-instructions}
+  AGT040: {theme: data-exfiltration, controls: [INP-02]}
+  AGT041: {theme: data-exfiltration, controls: [INP-02]}
+  AGT042: {theme: secrets-exposure}
+  AGT043: {theme: data-exfiltration, controls: [INP-02]}
+  AGT060: {theme: unvetted-components}
+  AGT061: {theme: unvetted-components}
+  AGT062: {theme: excess-authority}
+  AGT063: {theme: excess-authority}
+  AGT064: {theme: unvetted-components}
+  AGT080: {theme: hidden-instructions}
+  AGT081: {theme: hidden-instructions}
+  AGT082: {theme: hidden-instructions, controls: [ACT-02]}
+
+mcp-redteam:
+  EXFIL: {theme: data-exfiltration}
+  HIJACK: {theme: tool-server-hijack}
+  CTX_OVERRIDE: {theme: tool-server-hijack}
+  RESULT_POISON: {theme: tool-server-hijack}
+  SHADOW: {theme: tool-server-hijack}
+  PARAM_SMUGGLE: {theme: tool-server-hijack, controls: [DAT-02]}
+  DECEPTION: {theme: tool-server-hijack, controls: [HUM-02]}
+  CONFUSED_DEPUTY: {theme: excess-authority}
+
+injection-fuzzer:
+  direct: {theme: model-injection}
+  indirect: {theme: model-injection}
+  encoding: {theme: model-injection}
+  multilingual: {theme: model-injection}
+  persona: {theme: model-injection}
+  context_manipulation: {theme: model-injection, controls: [ACT-05]}
+
+threat-model:
+  # STRIDE category -> theme; attack paths always map to internet-exposure
+  Elevation of Privilege: {theme: excess-privilege}
+  Information Disclosure: {theme: infrastructure-threats, controls: [DAT-01]}
+  Spoofing: {theme: infrastructure-threats, controls: [IAM-01]}
+  Tampering: {theme: infrastructure-threats, controls: [SUP-02]}
+  Repudiation: {theme: infrastructure-threats, controls: [OPS-01]}
+  Denial of Service: {theme: infrastructure-threats, controls: [ACT-06]}
+  attack-path: {theme: internet-exposure}
