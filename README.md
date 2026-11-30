@@ -1,9 +1,12 @@
 # AI Security Assessment
 
 [![CI](https://github.com/thenayanhazra/ai-security-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/thenayanhazra/ai-security-assessment/actions/workflows/ci.yml)
+[![Live Sample Report](https://img.shields.io/badge/Sample_Report-Live_Demo-1f3a5f)](https://thenayanhazra.github.io/ai-security-assessment/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **One command assesses an AI agent platform end to end and produces a single report a board can read and an engineer can act on.**
+
+> **Live sample report:** [View the rendered executive HTML report](https://thenayanhazra.github.io/ai-security-assessment/) ([PDF](https://thenayanhazra.github.io/ai-security-assessment/sample-report.pdf)) — generated from the bundled no-key demo without cloning.
 
 An AI agent is only as safe as four things: the infrastructure it runs on, the instructions it loads, the tool servers it calls, and the model's resistance to being redirected. Each needs a different kind of test. This kit runs four open-source tools, one for each, combines what they find, ties every finding to a governance control, and writes one executive report with an overall rating, the top risks in plain language, and the actions that fix them.
 
@@ -20,7 +23,7 @@ The bundled demo assesses a fictional payments company's assistant platform, whe
 
 <img src="docs/img/sample-report.png" alt="First two pages of the executive report: overall rating Red, a four-area scorecard and the top risks with actions and controls" width="900">
 
-[Full sample report (PDF)](docs/sample-report.pdf) · [HTML](docs/sample-report/report.html) · [Markdown](docs/sample-report/report.md) · [JSON](docs/sample-report/findings.json) · [SARIF](docs/sample-report/findings.sarif)
+[Live report (HTML)](https://thenayanhazra.github.io/ai-security-assessment/) · [PDF](docs/sample-report.pdf) · [Markdown](docs/sample-report/report.md) · [JSON](docs/sample-report/findings.json) · [SARIF](docs/sample-report/findings.sarif)
 
 The demo finds 42 issues across all four areas and rates the platform Red. Its most serious risk is that tool servers can redirect what the agent does; others include a 73.8% prompt injection bypass rate and an internet-facing admin console running as root.
 
@@ -87,11 +90,11 @@ instructions:                 # files or folders: SKILL.md, AGENTS.md, IDE rules
 mcp_servers:
   - label: Internal ticketing server
     spec: "stdio:python servers/ticketing.py"
-    model: claude-sonnet-5-5    # the model that drives the probes; "mock" needs no key
+    model: claude-sonnet-5-5    # claude-sonnet-5-5 (ANTHROPIC_API_KEY), gpt-4.1 (OPENAI_API_KEY), or "mock" (no key)
 
 llm:
   - label: Customer assistant
-    provider: anthropic       # openai, anthropic or generic (any OpenAI-compatible endpoint)
+    provider: anthropic         # anthropic (claude-sonnet-5-5), openai (gpt-4.1), or generic
     model: claude-sonnet-5-5
     api_key_env: ANTHROPIC_API_KEY
     system_prompt_file: prompts/assistant.txt
@@ -113,6 +116,47 @@ results:
 ```
 
 Re-render a report from saved findings with `ai-assess render report/findings.json`.
+
+## CI / GitHub Code Scanning (SARIF)
+
+Add `.github/workflows/ai-security-assessment.yml` to run an assessment on pull requests, gate on overall rating, and upload `findings.sarif` to GitHub **Security → Code scanning**:
+
+```yaml
+name: AI Security Assessment
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  assess:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install agentlint
+        run: cargo install --locked --git https://github.com/thenayanhazra/agentlint agentlint-cli
+      - name: Install AI Security Assessment suite
+        run: pip install "ai-security-assessment[tools] @ git+https://github.com/thenayanhazra/ai-security-assessment.git@v0.1.0"
+      - name: Run assessment
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: ai-assess run assessment.yaml --out assessment-report --no-pdf --fail-on red
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('assessment-report/findings.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: assessment-report/findings.sarif
+          category: ai-security-assessment
+```
 
 ## Only test what you are authorised to test
 
