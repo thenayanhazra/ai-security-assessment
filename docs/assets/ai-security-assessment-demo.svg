@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="770" height="467" viewBox="0 0 770 467" role="img" aria-label="ai-assess — end-to-end AI security assessment (demo)">
+  <defs>
+    <clipPath id="window-clip">
+      <rect x="0.5" y="0.5" width="769" height="466" rx="10" ry="10"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#window-clip)">
+    <rect x="0" y="0" width="770" height="467" fill="#0d1117"/>
+    <rect x="0" y="0" width="770" height="34" fill="#161b22"/>
+    <line x1="0" y1="34" x2="770" y2="34" stroke="#30363d" stroke-width="1"/>
+    <circle cx="20" cy="17" r="5.5" fill="#ff5f56"/>
+    <circle cx="38" cy="17" r="5.5" fill="#ffbd2e"/>
+    <circle cx="56" cy="17" r="5.5" fill="#27c93f"/>
+    <text x="385.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#8b949e">ai-assess — end-to-end AI security assessment (demo)</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" fill="#e6edf3">
+      <text x="20" y="60" xml:space="preserve"><tspan fill="#3fb950">$</tspan> ai-assess demo --out demo-report</text>
+      <text x="20" y="79" xml:space="preserve"><tspan font-weight="600">Assessing: Payments assistant platform (demo)</tspan></text>
+      <text x="20" y="98" xml:space="preserve">  Starting the simulated model endpoint (keyword-filter target)</text>
+      <text x="20" y="117" xml:space="preserve">  Architecture and infrastructure    15 findings</text>
+      <text x="20" y="136" xml:space="preserve">  Agent instruction files            9 findings</text>
+      <text x="20" y="155" xml:space="preserve">  Agent tool servers (MCP)           12 findings</text>
+      <text x="20" y="174" xml:space="preserve">  Model and prompt resilience        6 findings</text>
+      <text x="20" y="212" xml:space="preserve">Overall rating: <tspan fill="#ff7b72" font-weight="600">Red</tspan></text>
+      <text x="20" y="231" xml:space="preserve">  The most serious risk is that tool servers can redirect what the agent does. Fix first:</text>
+      <text x="20" y="250" xml:space="preserve">  treat tool output as untrusted data, enforce tool and parameter allow-lists outside the</text>
+      <text x="20" y="269" xml:space="preserve">  model, and vet servers before connecting them.</text>
+      <text x="20" y="288" xml:space="preserve">  All four areas were assessed: architecture, instruction files, tool servers and model</text>
+      <text x="20" y="307" xml:space="preserve">  resilience.</text>
+      <text x="20" y="345" xml:space="preserve"><tspan font-weight="600">Wrote:</tspan></text>
+      <text x="20" y="364" xml:space="preserve">  <tspan fill="#39c5cf">demo-report/report.html</tspan></text>
+      <text x="20" y="383" xml:space="preserve">  <tspan fill="#39c5cf">demo-report/report.md</tspan></text>
+      <text x="20" y="402" xml:space="preserve">  <tspan fill="#39c5cf">demo-report/findings.json</tspan></text>
+      <text x="20" y="421" xml:space="preserve">  <tspan fill="#39c5cf">demo-report/findings.sarif</tspan></text>
+      <text x="20" y="440" xml:space="preserve">  <tspan fill="#39c5cf">demo-report/report.pdf</tspan></text>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="769" height="466" rx="10" ry="10" fill="none" stroke="#30363d" stroke-width="1"/>
+</svg>

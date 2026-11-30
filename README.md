@@ -7,6 +7,8 @@
 **One command assesses an AI agent platform end to end and produces a single report a board can read and an engineer can act on.**
 
 > **Live sample report:** [View the rendered executive HTML report](https://thenayanhazra.github.io/ai-security-assessment/) ([PDF](https://thenayanhazra.github.io/ai-security-assessment/sample-report.pdf)) — generated from the bundled no-key demo without cloning.
+>
+> **End-to-end case study:** [Walk through all five assessment stages](docs/end-to-end-case-study.md) — architecture threat modelling, instruction static analysis, adversarial MCP probing, prompt injection fuzzing, and executive governance mapping with real commands and outputs.
 
 An AI agent is only as safe as four things: the infrastructure it runs on, the instructions it loads, the tool servers it calls, and the model's resistance to being redirected. Each needs a different kind of test. This kit runs four open-source tools, one for each, combines what they find, ties every finding to a governance control, and writes one executive report with an overall rating, the top risks in plain language, and the actions that fix them.
 
@@ -21,9 +23,11 @@ An AI agent is only as safe as four things: the infrastructure it runs on, the i
 
 The bundled demo assesses a fictional payments company's assistant platform, where every target is deliberately weak. The demo needs no API keys:
 
+<img src="docs/assets/ai-security-assessment-demo.svg" alt="ai-assess demo terminal output: 15 architecture findings, 9 instruction findings, 12 MCP findings, 6 model resilience findings, Overall rating: Red, writing HTML, Markdown, JSON, SARIF, and PDF reports" width="800">
+
 <img src="docs/img/sample-report.png" alt="First two pages of the executive report: overall rating Red, a four-area scorecard and the top risks with actions and controls" width="900">
 
-[Live report (HTML)](https://thenayanhazra.github.io/ai-security-assessment/) · [PDF](docs/sample-report.pdf) · [Markdown](docs/sample-report/report.md) · [JSON](docs/sample-report/findings.json) · [SARIF](docs/sample-report/findings.sarif)
+[End-to-end case study](docs/end-to-end-case-study.md) · [Live report (HTML)](https://thenayanhazra.github.io/ai-security-assessment/) · [PDF](docs/sample-report.pdf) · [Markdown](docs/sample-report/report.md) · [JSON](docs/sample-report/findings.json) · [SARIF](docs/sample-report/findings.sarif)
 
 The demo finds 42 issues across all four areas and rates the platform Red. Its most serious risk is that tool servers can redirect what the agent does; others include a 73.8% prompt injection bypass rate and an internet-facing admin console running as root.
 
