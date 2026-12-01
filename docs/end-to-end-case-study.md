@@ -23,7 +23,7 @@ flowchart LR
   S2["2. Static analysis<br/>agentlint"] --> S5
   S3["3. MCP probing<br/>mcp-adversarial-harness"] --> S5
   S4["4. Prompt fuzzing<br/>llm-prompt-injection-fuzzer"] --> S5
-  S5 -- "maps to 34 controls<br/>& board KRI pack" --> G["ai-security-governance"]
+  S5 -- "maps to 40 controls<br/>& board KRI pack" --> G["ai-security-governance"]
 ```
 
 ---
@@ -261,7 +261,7 @@ Wrote:
 
 ### Mapping to the control catalogue and board KRI pack
 
-`ai-security-assessment` maps findings against the **34 controls** bundled in [`ai_security_assessment/data/controls.json`](../ai_security_assessment/data/controls.json) from `ai-security-governance` (the upstream governance repository has since expanded to **40 controls** across 10 domains and **13 board KRIs**). In this assessment, **18 controls** have failing evidence — 13 at `critical` severity and 5 at `high`:
+`ai-security-assessment` maps findings against the **40 controls** across 10 domains synced into [`ai_security_assessment/data/controls.json`](../ai_security_assessment/data/controls.json) from `ai-security-governance` (paired with the **13 board KRIs**). In this assessment, **18 controls** have failing evidence — 13 at `critical` severity and 5 at `high`:
 
 | Control | Title | Findings | Worst | Testing layers |
 |---|---|---:|---|---|
