@@ -8,7 +8,7 @@ hidden-instructions:
     Files that agents load as guidance carry text that people reviewing them cannot see or would
     not approve. Any agent that loads them can be steered without the user's knowledge.
   action: Remove the flagged content, and scan instruction files in CI before they are merged or installed.
-  controls: [INP-02, SUP-01]
+  controls: [INP-02, SUP-01, GOV-05]
 
 secrets-exposure:
   title: Secrets and credential locations are exposed to agents
@@ -48,7 +48,7 @@ model-injection:
     Standard prompt injection techniques succeed against the configured model and system prompt.
     Anything the agent reads can override what it was told to do.
   action: Separate instructions from untrusted content, enforce limits outside the model, and re-test on every prompt or model change.
-  controls: [INP-01, TST-01, TST-02]
+  controls: [INP-01, INP-04, TST-01, TST-02]
 
 internet-exposure:
   title: Internet-facing entry points reach sensitive assets
@@ -72,7 +72,7 @@ unvetted-components:
     Tool servers are installed from sources that can change without review, or point to locations
     nobody has assessed. What runs tomorrow may not be what was approved today.
   action: Pin components to reviewed versions, fingerprint tool definitions, and install only from an approved registry.
-  controls: [SUP-01, SUP-02]
+  controls: [SUP-01, SUP-02, GOV-05]
 
 infrastructure-threats:
   title: Other infrastructure threats need treatment

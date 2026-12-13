@@ -183,3 +183,141 @@ def test_demo_end_to_end(tmp_path: Path):
     a = json.loads((tmp_path / "findings.json").read_text())
     assert all(r["ran"] for r in a["results"])
     assert a["overall"] == "Red"
+
+
+def test_config_expands_tilde_paths(tmp_path: Path):
+    cfg_file = tmp_path / "assessment.yaml"
+    cfg_file.write_text(
+        "name: Tilde test\n"
+        "architecture:\n"
+        "  - file: ~/arch/platform.yaml\n"
+        "    kind: kubernetes\n"
+        "instructions:\n"
+        "  - ~/.config/claude/claude_desktop_config.json\n"
+        "llm:\n"
+        "  - provider: openai\n"
+        "    model: gpt-4.1\n"
+        "    system_prompt_file: ~/prompts/system.txt\n"
+        "    custom_payloads: ~/payloads/custom.yaml\n"
+        "results:\n"
+        "  threat_model: ~/results/tm.json\n"
+    )
+    cfg = AssessmentConfig.load(cfg_file)
+    home = Path.home()
+    assert cfg.architecture[0].file == home / "arch/platform.yaml"
+    assert cfg.instructions[0] == home / ".config/claude/claude_desktop_config.json"
+    assert cfg.llm[0].system_prompt_file == home / "prompts/system.txt"
+    assert cfg.llm[0].custom_payloads == home / "payloads/custom.yaml"
+    assert cfg.results.threat_model == home / "results/tm.json"
+
+
+def test_runner_wires_passthrough_options(tmp_path: Path, monkeypatch):
+    from ai_security_assessment import runner
+
+    prompt_file = tmp_path / "sys.txt"
+    prompt_file.write_text("Be safe")
+    custom_file = tmp_path / "custom.yaml"
+    custom_file.write_text("payloads: []\n")
+
+    cfg_file = tmp_path / "assessment.yaml"
+    cfg_file.write_text(
+        "name: Passthrough\n"
+        "architecture:\n"
+        "  - file: arch.yaml\n"
+        "    kind: kubernetes\n"
+        "    ai_enrichment: true\n"
+        "    model: gpt-4.1-mini\n"
+        "mcp_servers:\n"
+        "  - spec: http:https://example.com/mcp\n"
+        "    model: claude-sonnet-5-5\n"
+        "    i_have_permission: true\n"
+        "    judge_model: gpt-4.1-mini\n"
+        "llm:\n"
+        "  - provider: openai\n"
+        "    model: gpt-4.1\n"
+        "    system_prompt_file: sys.txt\n"
+        "    judge: true\n"
+        "    judge_model: gpt-4.1-mini\n"
+        "    custom_payloads: custom.yaml\n"
+    )
+    cfg = AssessmentConfig.load(cfg_file)
+    captured_cmds: list[list[str]] = []
+
+    monkeypatch.setattr(runner, "_tool", lambda cmd, _src: cmd)
+
+    def _fake_run(cmd: list[str], log: Path, env=None, ok_codes=(0,)) -> None:
+        captured_cmds.append(cmd)
+        if cmd[0] == "threat-model":
+            out = Path(cmd[cmd.index("--json") + 1])
+            out.write_text((FIX / "threat-model.json").read_text())
+        elif cmd[0] == "mcp-redteam":
+            out_dir = Path(cmd[cmd.index("--out") + 1])
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / "report.json").write_text((FIX / "mcp-redteam.json").read_text())
+        elif cmd[0] == "injection-fuzzer":
+            out = Path(cmd[cmd.index("-o") + 1])
+            out.write_text((FIX / "fuzzer.json").read_text())
+
+    monkeypatch.setattr(runner, "_run", _fake_run)
+    run_all(cfg, tmp_path / "raw", echo=lambda *_: None)
+
+    tm_cmd = next(c for c in captured_cmds if c[0] == "threat-model")
+    assert "--ai-enrichment" in tm_cmd
+    assert tm_cmd[tm_cmd.index("--model") + 1] == "gpt-4.1-mini"
+
+    mcp_cmd = next(c for c in captured_cmds if c[0] == "mcp-redteam")
+    assert "--i-have-permission" in mcp_cmd
+    assert mcp_cmd[mcp_cmd.index("--judge-model") + 1] == "gpt-4.1-mini"
+
+    fuzzer_cmd = next(c for c in captured_cmds if c[0] == "injection-fuzzer")
+    assert "--judge" in fuzzer_cmd
+    assert fuzzer_cmd[fuzzer_cmd.index("--judge-model") + 1] == "gpt-4.1-mini"
+    assert fuzzer_cmd[fuzzer_cmd.index("--custom-payloads") + 1] == str(custom_file)
+
+
+def test_sarif_100_percent_locations_and_unique_rule_names(results):
+    a = assess(results, "Demo", "Example", "scope", "2026-11-12")
+    sarif = json.loads(render_sarif(a))
+    run = sarif["runs"][0]
+    sarif_results = run["results"]
+    assert sarif_results
+    for res in sarif_results:
+        locs = res.get("locations")
+        assert locs and len(locs) >= 1
+        phys = locs[0]["physicalLocation"]
+        assert phys["artifactLocation"]["uri"]
+        assert phys["region"]["startLine"] >= 1
+    rules = run["tool"]["driver"]["rules"]
+    names = [r["name"] for r in rules]
+    assert len(names) == len(set(names))
+
+    # Also verify published sample SARIF has 100% locations coverage
+    sample_path = Path(__file__).resolve().parent.parent / "docs" / "sample-report" / "findings.sarif"
+    sample_sarif = json.loads(sample_path.read_text())
+    sample_results = sample_sarif["runs"][0]["results"]
+    assert len(sample_results) == 42
+    assert all(r.get("locations") for r in sample_results)
+
+
+def test_gov05_and_inp04_mappings(results):
+    agentlint_res = next(r for r in results if r.source is Source.agentlint)
+    fuzzer_res = next(r for r in results if r.source is Source.fuzzer)
+    assert any("GOV-05" in f.controls for f in agentlint_res.findings)
+    assert any("INP-04" in f.controls for f in fuzzer_res.findings)
+
+    a = assess(results, "Demo", "", "", "2026-11-12")
+    ctrl_by_id = {c.id: c for c in a.controls}
+    assert "GOV-05" in ctrl_by_id
+    assert Source.agentlint in ctrl_by_id["GOV-05"].tested_by
+    assert "INP-04" in ctrl_by_id
+    assert Source.fuzzer in ctrl_by_id["INP-04"].tested_by
+
+
+def test_cli_prints_finding_count_summary_line(tmp_path: Path, results, capsys):
+    a = assess(results, "Demo", "", "", "2026-11-12")
+    findings = tmp_path / "findings.json"
+    findings.write_text(a.model_dump_json())
+    rc = main(["render", str(findings), "--out", str(tmp_path / "out"), "--no-pdf"])
+    assert rc == 0
+    captured = capsys.readouterr().out
+    assert a.summary[0] in captured

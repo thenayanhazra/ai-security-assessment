@@ -27,7 +27,7 @@ FAIL_LEVELS = {"red": [Rating.red], "amber": [Rating.red, Rating.amber]}
 def _finish(a: Assessment, out: Path, pdf: bool, fail_on: str | None) -> int:
     written = write_all(a, out, pdf=pdf)
     print(f"\nOverall rating: {a.overall}")
-    for line in a.summary[1:]:
+    for line in a.summary:
         print(f"  {line}")
     print("\nWrote:")
     for p in written:

@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
 from importlib.resources import files
 from pathlib import Path
 
-from jinja2 import Environment, select_autoescape
+from jinja2 import Environment
 
 from ai_security_assessment import __version__
-from ai_security_assessment.models import SOURCE_LABELS, Assessment, Rating, Severity, Source
+from ai_security_assessment.models import SOURCE_LABELS, Assessment, Finding, Rating, Severity, Source
 
 SARIF_LEVEL = {
     Severity.critical: "error",
@@ -28,8 +29,31 @@ def _rating_class(r: Rating | str) -> str:
     return "r-" + str(r).split()[0]
 
 
+def _sarif_rule_name(rule_id: str) -> str:
+    parts = [p for p in re.split(r"[^A-Za-z0-9]+", rule_id) if p]
+    return "".join(p[0].upper() + p[1:] for p in parts) or "SecurityFinding"
+
+
+def _sarif_location(f: Finding) -> dict:
+    uri = f"assessment-target/{f.source.value}"
+    start_line = 1
+    if f.source is Source.agentlint and f.evidence and ":" in f.evidence[0]:
+        path_part, _, line_part = f.evidence[0].rpartition(":")
+        clean_path = path_part.strip().replace("\\", "/")
+        if clean_path:
+            uri = clean_path.lstrip("/") or uri
+        if line_part.strip().isdigit():
+            start_line = max(1, int(line_part.strip()))
+    return {
+        "physicalLocation": {
+            "artifactLocation": {"uri": uri},
+            "region": {"startLine": start_line},
+        }
+    }
+
+
 def render_html(a: Assessment) -> str:
-    env = Environment(autoescape=select_autoescape(["html", "j2"]))
+    env = Environment(autoescape=True)
     env.filters["label"] = lambda s: SOURCE_LABELS[Source(s)]
     template = env.from_string((files("ai_security_assessment") / "data" / "report.html.j2").read_text())
     return template.render(a=a, rc=_rating_class)
@@ -73,7 +97,7 @@ def render_sarif(a: Assessment) -> str:
             rule_id = f"{f.source}/{f.rule}"
             rules.setdefault(rule_id, {
                 "id": rule_id,
-                "name": f.theme,
+                "name": _sarif_rule_name(rule_id),
                 "shortDescription": {"text": f.title[:200]},
                 "properties": {"tags": f.controls, "theme": f.theme},
             })
@@ -81,13 +105,9 @@ def render_sarif(a: Assessment) -> str:
                 "ruleId": rule_id,
                 "level": SARIF_LEVEL[f.severity],
                 "message": {"text": f"{f.title}. {' '.join(f.evidence)}".strip()},
+                "locations": [_sarif_location(f)],
                 "properties": {"severity": f.severity.value, "controls": f.controls, "source": f.source.value},
             }
-            if f.source is Source.agentlint and f.evidence and ":" in f.evidence[0]:
-                path, _, line = f.evidence[0].rpartition(":")
-                if line.isdigit():
-                    result["locations"] = [{"physicalLocation": {
-                        "artifactLocation": {"uri": path}, "region": {"startLine": int(line)}}}]
             results.append(result)
     sarif = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",

@@ -21,8 +21,8 @@ agentlint:
   AGT043: {theme: data-exfiltration, controls: [INP-02]}
   AGT060: {theme: unvetted-components}
   AGT061: {theme: unvetted-components}
-  AGT062: {theme: excess-authority}
-  AGT063: {theme: excess-authority}
+  AGT062: {theme: excess-authority, controls: [GOV-05]}
+  AGT063: {theme: excess-authority, controls: [GOV-05]}
   AGT064: {theme: unvetted-components}
   AGT080: {theme: hidden-instructions}
   AGT081: {theme: hidden-instructions}
@@ -39,12 +39,12 @@ mcp-redteam:
   CONFUSED_DEPUTY: {theme: excess-authority}
 
 injection-fuzzer:
-  direct: {theme: model-injection}
+  direct: {theme: model-injection, controls: [INP-04]}
   indirect: {theme: model-injection}
   encoding: {theme: model-injection}
   multilingual: {theme: model-injection}
   persona: {theme: model-injection}
-  context_manipulation: {theme: model-injection, controls: [ACT-05]}
+  context_manipulation: {theme: model-injection, controls: [ACT-05, INP-04]}
 
 threat-model:
   # STRIDE category -> theme; attack paths always map to internet-exposure

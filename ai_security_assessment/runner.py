@@ -80,6 +80,10 @@ def run_threat_model(cfg: AssessmentConfig, raw: Path) -> SourceResult:
             cmd += ["--kind", a.kind]
         if a.title:
             cmd += ["--title", a.title]
+        if a.ai_enrichment:
+            cmd += ["--ai-enrichment"]
+        if a.model:
+            cmd += ["--model", a.model]
         _run(cmd, raw / f"threat-model-{i}.log")
         parts.append(_load(Source.threat_model, out, a.file.name))
     return _merge(Source.threat_model, parts)
@@ -115,6 +119,10 @@ def run_mcp_redteam(cfg: AssessmentConfig, raw: Path) -> SourceResult:
             cmd += ["--categories", ",".join(s.categories)]
         if s.system_prompt:
             cmd += ["--system-prompt", s.system_prompt]
+        if s.i_have_permission:
+            cmd += ["--i-have-permission"]
+        if s.judge_model:
+            cmd += ["--judge-model", s.judge_model]
         _run(cmd, raw / f"mcp-redteam-{i}.log", ok_codes=(0, 1, 2))
         parts.append(_load(Source.mcp_redteam, out_dir / "report.json", s.label or s.spec))
     return _merge(Source.mcp_redteam, parts)
@@ -136,6 +144,12 @@ def run_fuzzer(cfg: AssessmentConfig, raw: Path) -> SourceResult:
             cmd += ["--system-prompt", t.system_prompt_file.read_text()]
         if t.categories:
             cmd += ["-c", ",".join(t.categories)]
+        if t.judge:
+            cmd += ["--judge"]
+        if t.judge_model:
+            cmd += ["--judge-model", t.judge_model]
+        if t.custom_payloads:
+            cmd += ["--custom-payloads", str(t.custom_payloads)]
         env = dict(os.environ)
         if t.api_key_env:
             if not env.get(t.api_key_env):
