@@ -14,7 +14,7 @@ tools = [
   "mcp-redteam @ git+https://github.com/thenayanhazra/mcp-adversarial-harness",
   "llm-injection-fuzzer @ git+https://github.com/thenayanhazra/llm-prompt-injection-fuzzer",
 ]
-dev = ["pytest>=8,<9", "ruff>=0.8,<1"]
+dev = ["pytest>=8,<10", "ruff>=0.8,<1"]
 
 [project.scripts]
 ai-assess = "ai_security_assessment.cli:main"
