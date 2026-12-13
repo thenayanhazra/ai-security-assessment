@@ -12,6 +12,8 @@ class ArchitectureTarget(BaseModel):
     file: Path
     kind: str | None = None
     title: str | None = None
+    ai_enrichment: bool = False
+    model: str | None = None
 
 
 class McpTarget(BaseModel):
@@ -20,6 +22,8 @@ class McpTarget(BaseModel):
     model: str = "mock"
     categories: list[str] = Field(default_factory=list)
     system_prompt: str | None = None
+    i_have_permission: bool = False
+    judge_model: str | None = None
 
 
 class LlmTarget(BaseModel):
@@ -30,6 +34,9 @@ class LlmTarget(BaseModel):
     api_key_env: str | None = Field(None, description="Environment variable holding the API key")
     system_prompt_file: Path | None = None
     categories: list[str] = Field(default_factory=list)
+    judge: bool = False
+    judge_model: str | None = None
+    custom_payloads: Path | None = None
 
 
 class Tools(BaseModel):
@@ -71,13 +78,17 @@ class AssessmentConfig(BaseModel):
         cfg.base_dir = base
 
         def rel(p: Path | None) -> Path | None:
-            return p if p is None or p.is_absolute() else (base / p)
+            if p is None:
+                return None
+            expanded = p.expanduser()
+            return expanded if expanded.is_absolute() else (base / expanded)
 
         for a in cfg.architecture:
             a.file = rel(a.file)  # type: ignore[assignment]
         cfg.instructions = [rel(p) for p in cfg.instructions]  # type: ignore[misc]
         for t in cfg.llm:
             t.system_prompt_file = rel(t.system_prompt_file)
+            t.custom_payloads = rel(t.custom_payloads)
         for field in Results.model_fields:
             setattr(cfg.results, field, rel(getattr(cfg.results, field)))
         return cfg

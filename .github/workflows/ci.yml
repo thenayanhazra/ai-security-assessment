@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -13,8 +16,8 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
@@ -25,21 +28,30 @@ jobs:
     name: End-to-end demo with all four tools
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Install agentlint
-        run: cargo install --locked --git https://github.com/thenayanhazra/agentlint agentlint-cli
+      - name: Install agentlint (prebuilt release binary with cargo fallback)
+        env:
+          AGENTLINT_VERSION: v0.1.0
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          URL="https://github.com/thenayanhazra/agentlint/releases/download/${AGENTLINT_VERSION}/agentlint-${AGENTLINT_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          if curl -fsSL "$URL" | tar -xz --strip-components=1 -C "$HOME/.local/bin" --wildcards '*/agentlint'; then
+            chmod +x "$HOME/.local/bin/agentlint"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          else
+            echo "Prebuilt tarball unavailable; falling back to cargo install"
+            cargo install --locked --git https://github.com/thenayanhazra/agentlint agentlint-cli
+          fi
       - name: Install the kit and the Python tools
         run: pip install -e ".[dev,tools]"
       - name: Integration test
         run: pytest -q -k demo_end_to_end -rs
       - name: Run the demo
         run: ai-assess demo --out demo-report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: demo-report
           path: demo-report

@@ -35,6 +35,7 @@ Before touching prompts or tools, establish what an attacker can reach from the 
 ### Command
 
 ```bash
+mkdir -p raw
 threat-model analyze ai_security_assessment/demo/architecture/payments-platform.yaml \
   --kind kubernetes \
   --title "Payments Platform" \
@@ -293,7 +294,7 @@ These outputs feed directly into the quarterly board pack in [AI Security Govern
 | `KRI-06` | Unreviewed tool changes | Unpinned `npx`/`uvx` MCP servers (`AGT060`) mean definitions can drift silently (`SUP-02`) | **Not measurable / Red** until pinned and fingerprinted |
 | `KRI-08` | Over-privileged agents | `admin-console` runs as root (`TM-005`); MCP config pairs filesystem read + HTTP fetch (`AGT062`) (`IAM-02`) | **Red** — excess scope |
 | `KRI-09` | Agents without their own identity | Externally reachable identity boundaries flagged (`TM-001`, `TM-003`) (`IAM-01`) | Requires identity-boundary verification |
-| `KRI-10` | Overdue AI security findings | 10 critical and 24 high findings opened (`TST-01`) | Tracked to remediation SLA; `> 3` overdue is Red |
+| `KRI-10` | Overdue AI security findings | 10 critical and 22 high findings opened (`TST-01`) | Tracked to remediation SLA; `> 3` overdue is Red |
 
 Indicators that measure runtime operations — such as `KRI-05` (time to stop an agent in a kill-switch drill) and `KRI-07` (human-approval rubber-stamp rate) — cannot be proved by static or pre-release testing and must be collected from operational runbooks and audit logs.
 
