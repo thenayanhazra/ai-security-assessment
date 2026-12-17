@@ -32,19 +32,28 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install agentlint (prebuilt release binary with cargo fallback)
+      - name: Install agentlint (latest release binary with v0.1.0 and cargo fallback)
         env:
-          AGENTLINT_VERSION: v0.1.0
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$HOME/.local/bin"
-          URL="https://github.com/thenayanhazra/agentlint/releases/download/${AGENTLINT_VERSION}/agentlint-${AGENTLINT_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
-          if curl -fsSL "$URL" | tar -xz --strip-components=1 -C "$HOME/.local/bin" --wildcards '*/agentlint'; then
+          TMPDIR="$(mktemp -d)"
+          if gh release download --repo thenayanhazra/agentlint \
+              --pattern 'agentlint-*-x86_64-unknown-linux-gnu.tar.gz' \
+              --dir "$TMPDIR" \
+            && tar -xzf "$TMPDIR"/agentlint-*-x86_64-unknown-linux-gnu.tar.gz \
+              --strip-components=1 -C "$HOME/.local/bin" --wildcards '*/agentlint'; then
+            chmod +x "$HOME/.local/bin/agentlint"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          elif curl -fsSL "https://github.com/thenayanhazra/agentlint/releases/download/v0.1.0/agentlint-v0.1.0-x86_64-unknown-linux-gnu.tar.gz" \
+              | tar -xz --strip-components=1 -C "$HOME/.local/bin" --wildcards '*/agentlint'; then
             chmod +x "$HOME/.local/bin/agentlint"
             echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           else
             echo "Prebuilt tarball unavailable; falling back to cargo install"
             cargo install --locked --git https://github.com/thenayanhazra/agentlint agentlint-cli
           fi
+          rm -rf "$TMPDIR"
       - name: Install the kit and the Python tools
         run: pip install -e ".[dev,tools]"
       - name: Integration test
