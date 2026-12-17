@@ -61,6 +61,14 @@ Findings are grouped into ten risk themes, each with a plain-language impact sta
 
 ## Quick start
 
+### Docker (all four tools pre-installed)
+
+```bash
+docker run --rm -v "$PWD:/work" ghcr.io/thenayanhazra/ai-security-assessment:latest demo --out /work/report
+```
+
+### Local install
+
 ```bash
 # The kit and the three Python tools
 pip install "ai-security-assessment[tools] @ git+https://github.com/thenayanhazra/ai-security-assessment"
@@ -148,7 +156,7 @@ jobs:
       - name: Install agentlint
         run: cargo install --locked --git https://github.com/thenayanhazra/agentlint agentlint-cli
       - name: Install AI Security Assessment suite
-        run: pip install "ai-security-assessment[tools] @ git+https://github.com/thenayanhazra/ai-security-assessment.git@v0.1.0"
+        run: pip install "ai-security-assessment[tools] @ git+https://github.com/thenayanhazra/ai-security-assessment.git@v0.2.0"
       - name: Run assessment
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
