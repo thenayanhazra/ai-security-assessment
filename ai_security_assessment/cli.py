@@ -96,6 +96,21 @@ def cmd_render(args: argparse.Namespace) -> int:
     return _finish(a, args.out, not args.no_pdf, None)
 
 
+def cmd_diff(args: argparse.Namespace) -> int:
+    from ai_security_assessment.diff import diff_assessments, render_diff_json, render_diff_markdown
+
+    diff = diff_assessments(args.base, args.head)
+    rendered = render_diff_json(diff) if args.format == "json" else render_diff_markdown(diff)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(rendered, encoding="utf-8")
+    else:
+        sys.stdout.write(rendered)
+    if args.fail_on_regression and diff["regressed"]:
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="ai-assess",
@@ -122,6 +137,18 @@ def main(argv: list[str] | None = None) -> int:
     render.add_argument("--out", type=Path, default=Path("assessment-report"))
     render.add_argument("--no-pdf", action="store_true")
     render.set_defaults(func=cmd_render)
+
+    diff = sub.add_parser("diff", help="compare two findings.json bundles to track regressions and governance deltas")
+    diff.add_argument("base", type=Path, help="baseline findings.json path")
+    diff.add_argument("head", type=Path, help="head/candidate findings.json path")
+    diff.add_argument("--out", type=Path, default=None, help="write diff report to a file instead of stdout")
+    diff.add_argument("--format", choices=["md", "json"], default="md", help="output format (default: md)")
+    diff.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="exit non-zero if new findings, newly impacted controls, or a rating regression are detected",
+    )
+    diff.set_defaults(func=cmd_diff)
 
     args = p.parse_args(argv)
     return args.func(args)
