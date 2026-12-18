@@ -129,9 +129,20 @@ results:
 
 Re-render a report from saved findings with `ai-assess render report/findings.json`.
 
-## CI / GitHub Code Scanning (SARIF)
+## Historical trend & regression tracking (`ai-assess diff`)
 
-Add `.github/workflows/ai-security-assessment.yml` to run an assessment on pull requests, gate on overall rating, and upload `findings.sarif` to GitHub **Security → Code scanning**:
+Compare two `findings.json` bundles across releases or pull requests to track added/resolved findings, per-severity deltas, overall rating transitions (e.g., `Red -> Amber`), and newly impacted vs newly cleared governance controls:
+
+```bash
+ai-assess diff baseline/findings.json current/findings.json \
+  --format md --out diff.md --fail-on-regression
+```
+
+Pass `--format json` for machine-readable output, and `--fail-on-regression` to exit non-zero whenever new findings, newly impacted governance controls, or an overall rating regression occur.
+
+## CI / Reusable GitHub Action & Code Scanning (SARIF)
+
+Drop the bundled composite GitHub Action directly into any workflow to run `ai-assess`, publish a Red/Amber/Green executive summary table to `$GITHUB_STEP_SUMMARY`, expose `overall-rating` and `findings-count` step outputs, and optionally upload `findings.sarif` to GitHub **Security → Code scanning**:
 
 ```yaml
 name: AI Security Assessment
@@ -149,14 +160,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - id: ai-assess
+        uses: thenayanhazra/ai-security-assessment@v0.2.0
         with:
-          python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install agentlint
-        run: cargo install --locked --git https://github.com/thenayanhazra/agentlint agentlint-cli
-      - name: Install AI Security Assessment suite
-        run: pip install "ai-security-assessment[tools] @ git+https://github.com/thenayanhazra/ai-security-assessment.git@v0.2.0"
+          config: assessment.yaml   # or 'demo' for the bundled no-key demo
+          fail-on: red              # red | amber | none
+          upload-sarif: "true"      # uploads <out-dir>/findings.sarif
+          out-dir: report
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+```
+
+Or run the CLI manually in a custom job:
+
+```yaml
       - name: Run assessment
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -164,7 +182,7 @@ jobs:
         run: ai-assess run assessment.yaml --out assessment-report --no-pdf --fail-on red
       - name: Upload SARIF to GitHub Code Scanning
         if: always() && hashFiles('assessment-report/findings.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
         with:
           sarif_file: assessment-report/findings.sarif
           category: ai-security-assessment

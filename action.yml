@@ -1,0 +1,123 @@
+name: "AI Security Assessment"
+description: "Run end-to-end AI security assessment (architecture, agent instructions, MCP servers, LLM prompt injection) with executive summary and SARIF upload."
+author: "Nayan Hazra"
+
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  config:
+    description: "Path to assessment.yaml configuration file, or 'demo' to run the bundled no-key demo"
+    required: false
+    default: "demo"
+  fail-on:
+    description: "Fail the workflow if overall rating meets or exceeds this threshold (red | amber | none)"
+    required: false
+    default: "none"
+  upload-sarif:
+    description: "Upload findings.sarif to GitHub Code Scanning (true | false)"
+    required: false
+    default: "false"
+  out-dir:
+    description: "Output directory for assessment artifacts (findings.json, findings.sarif, report.html, report.md)"
+    required: false
+    default: "report"
+
+outputs:
+  overall-rating:
+    description: "Overall Red / Amber / Green / Not assessed rating"
+    value: ${{ steps.assess.outputs.overall-rating }}
+  findings-count:
+    description: "Total number of normalized findings across all assessed areas"
+    value: ${{ steps.assess.outputs.findings-count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+
+    - name: Install AI Security Assessment suite
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install "${{ github.action_path }}[tools]"
+
+    - name: Run AI Security Assessment
+      id: assess
+      shell: bash
+      env:
+        ASSESS_CONFIG: ${{ inputs.config }}
+        ASSESS_OUT_DIR: ${{ inputs.out-dir }}
+      run: |
+        set -euo pipefail
+        if [ "$ASSESS_CONFIG" = "demo" ]; then
+          ai-assess demo --out "$ASSESS_OUT_DIR" --no-pdf
+        else
+          ai-assess run "$ASSESS_CONFIG" --out "$ASSESS_OUT_DIR" --no-pdf
+        fi
+
+        python - "$ASSESS_OUT_DIR/findings.json" <<'PY'
+        import json
+        import os
+        import sys
+        from pathlib import Path
+
+        data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+        overall = str(data.get("overall", "Not assessed"))
+        findings = [f for r in data.get("results", []) for f in r.get("findings", [])]
+        total = len(findings)
+        counts = {sev: sum(1 for f in findings if f.get("severity") == sev) for sev in ("critical", "high", "medium", "low")}
+
+        badge = {"Red": "🔴 Red", "Amber": "🟡 Amber", "Green": "🟢 Green"}.get(overall, f"⚪ {overall}")
+
+        gh_out = os.environ.get("GITHUB_OUTPUT")
+        if gh_out:
+            with open(gh_out, "a", encoding="utf-8") as fh:
+                fh.write(f"overall-rating={overall}\n")
+                fh.write(f"findings-count={total}\n")
+
+        gh_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if gh_summary:
+            lines = [
+                "## AI Security Assessment Summary",
+                "",
+                "| Overall Rating | Total Findings | Critical | High | Medium | Low |",
+                "|---|---:|---:|---:|---:|---:|",
+                f"| **{badge}** | {total} | {counts['critical']} | {counts['high']} | {counts['medium']} | {counts['low']} |",
+                "",
+            ]
+            for s in data.get("summary", []):
+                lines.append(f"- {s}")
+            lines.append("")
+            with open(gh_summary, "a", encoding="utf-8") as fh:
+                fh.write("\n".join(lines))
+        PY
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: ${{ always() && inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+      with:
+        sarif_file: ${{ inputs.out-dir }}/findings.sarif
+        category: ai-security-assessment
+
+    - name: Enforce rating gate
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        OVERALL_RATING: ${{ steps.assess.outputs.overall-rating }}
+      run: |
+        set -euo pipefail
+        threshold="$(echo "$FAIL_ON" | tr '[:upper:]' '[:lower:]')"
+        rating="$(echo "$OVERALL_RATING" | tr '[:upper:]' '[:lower:]')"
+        if [ "$threshold" = "red" ] && [ "$rating" = "red" ]; then
+          echo "::error::AI Security Assessment overall rating is Red (fail-on=red)"
+          exit 2
+        fi
+        if [ "$threshold" = "amber" ] && { [ "$rating" = "red" ] || [ "$rating" = "amber" ]; }; then
+          echo "::error::AI Security Assessment overall rating is $OVERALL_RATING (fail-on=amber)"
+          exit 2
+        fi
