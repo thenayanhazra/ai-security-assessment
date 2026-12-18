@@ -5,6 +5,15 @@ All notable changes to `ai-security-assessment` (`ai-assess`) are documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- Historical trend and regression tracking via **`ai-assess diff`** (`ai_security_assessment/diff.py`) computing added/resolved findings, severity deltas, rating transitions, and newly impacted/cleared governance controls with `--fail-on-regression`.
+- Reusable composite GitHub Action (`action.yml`) with Marketplace branding, `$GITHUB_STEP_SUMMARY` executive summary, `$GITHUB_OUTPUT` metrics, rating gate, and optional SARIF upload.
+
+### Changed
+- Updated bundled `Dockerfile` default `AGENTLINT_VERSION` to `0.3.0`.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

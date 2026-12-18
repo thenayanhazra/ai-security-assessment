@@ -161,7 +161,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - id: ai-assess
-        uses: thenayanhazra/ai-security-assessment@v0.2.0
+        uses: thenayanhazra/ai-security-assessment@v0.3.0
         with:
           config: assessment.yaml   # or 'demo' for the bundled no-key demo
           fail-on: red              # red | amber | none
