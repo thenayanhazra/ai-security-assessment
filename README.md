@@ -9,6 +9,8 @@
 > **Live sample report:** [View the rendered executive HTML report](https://thenayanhazra.github.io/ai-security-assessment/) ([PDF](https://thenayanhazra.github.io/ai-security-assessment/sample-report.pdf)) — generated from the bundled no-key demo without cloning.
 >
 > **End-to-end case study:** [Walk through all five assessment stages](docs/end-to-end-case-study.md) — architecture threat modelling, instruction static analysis, adversarial MCP probing, prompt injection fuzzing, and executive governance mapping with real commands and outputs.
+>
+> **Live 4-layer vulnerable sandbox:** Try `ghcr.io/thenayanhazra/ai-security-assessment:latest` end to end against a realistic Docker Compose target — IaC, poisoned agent instructions, a live MCP server with dynamic rug-pull, and a live zero-key LLM gateway — in [vulnerable-ai-agent-sandbox](https://github.com/thenayanhazra/vulnerable-ai-agent-sandbox).
 
 An AI agent is only as safe as four things: the infrastructure it runs on, the instructions it loads, the tool servers it calls, and the model's resistance to being redirected. Each needs a different kind of test. This kit runs four open-source tools, one for each, combines what they find, ties every finding to a governance control, and writes one executive report with an overall rating, the top risks in plain language, and the actions that fix them.
 
