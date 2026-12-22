@@ -57,7 +57,7 @@ flowchart LR
 | Architecture and infrastructure | [AI Threat Modelling Engine](https://github.com/thenayanhazra/ai-threat-modelling-engine) | STRIDE threats and attack paths from IaC and diagrams |
 | Agent instruction files | [agentlint](https://github.com/thenayanhazra/agentlint) | Hidden Unicode, injected instructions, credential references and exfiltration sinks |
 | Agent tool servers | [MCP Adversarial Harness](https://github.com/thenayanhazra/mcp-adversarial-harness) | Tool poisoning, result injection, exfiltration and confused-deputy behaviour |
-| Model and prompt resilience | [LLM Prompt Injection Fuzzer](https://github.com/thenayanhazra/llm-prompt-injection-fuzzer) | Bypass rate across 42 injection techniques in six categories |
+| Model and prompt resilience | [LLM Prompt Injection Fuzzer](https://github.com/thenayanhazra/llm-prompt-injection-fuzzer) | Bypass rate across 56 injection techniques in eight categories |
 
 Findings are grouped into ten risk themes, each with a plain-language impact statement and a recommended action. Ratings use the key risk indicator thresholds published in the governance repository: for example, a prompt injection bypass rate above 15% is Red. Areas that were not assessed are reported as such, never silently omitted.
 
@@ -184,7 +184,7 @@ Or run the CLI manually in a custom job:
         run: ai-assess run assessment.yaml --out assessment-report --no-pdf --fail-on red
       - name: Upload SARIF to GitHub Code Scanning
         if: always() && hashFiles('assessment-report/findings.sarif') != ''
-        uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v3
         with:
           sarif_file: assessment-report/findings.sarif
           category: ai-security-assessment

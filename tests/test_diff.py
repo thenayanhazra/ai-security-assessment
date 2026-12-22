@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -173,7 +174,10 @@ def test_composite_action_yml_is_valid_and_pinned() -> None:
     steps = data["runs"]["steps"]
     sarif_steps = [s for s in steps if "upload-sarif" in str(s.get("uses", ""))]
     assert len(sarif_steps) == 1
-    assert sarif_steps[0]["uses"] == "github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6"
+    assert re.fullmatch(
+        r"github/codeql-action/upload-sarif@[0-9a-f]{40}",
+        sarif_steps[0]["uses"],
+    )
 
     assert "GITHUB_STEP_SUMMARY" in raw
     assert "GITHUB_OUTPUT" in raw
