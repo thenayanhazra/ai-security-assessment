@@ -186,3 +186,162 @@ def render_diff_markdown(diff: dict[str, Any]) -> str:
             )
 
     return "\n".join(lines) + "\n"
+
+
+PR_COMMENT_MARKER = "<!-- ai-security-assessment-pr-comment -->"
+
+_RATING_BADGES: dict[str, str] = {
+    Rating.red.value: "🔴 Red",
+    Rating.amber.value: "🟡 Amber",
+    Rating.green.value: "🟢 Green",
+    Rating.not_assessed.value: "⚪ Not assessed",
+}
+
+
+def _rating_badge(rating: str) -> str:
+    return _RATING_BADGES.get(rating, f"⚪ {rating}")
+
+
+def render_pr_comment(
+    findings_path: str | Path | Assessment | dict[str, Any],
+    *,
+    baseline_path: str | Path | Assessment | dict[str, Any] | None = None,
+    sarif_url: str = "",
+    audit_pack_note: str = "",
+    run_url: str = "",
+    max_items: int = 8,
+) -> str:
+    """Render a compact, sticky GitHub PR comment summarizing findings and optional baseline regressions."""
+    head = _load_assessment(findings_path)
+    head_findings = _all_findings(head)
+    head_sev = _severity_counts(head_findings)
+    total_head = len(head_findings)
+    assessed_layers = sum(1 for r in head.results if r.ran)
+    total_layers = len(head.results) or 4
+    badge = _rating_badge(head.overall.value)
+
+    diff = diff_assessments(baseline_path, head) if baseline_path is not None else None
+
+    lines = [
+        PR_COMMENT_MARKER,
+        f"## AI Security Assessment — {head.name}",
+        "",
+    ]
+
+    if diff is not None:
+        status_badge = "⚠️ **Regression Detected**" if diff["regressed"] else "✅ **No Regression**"
+        lines.append(
+            f"**Executive Rating:** {badge} (`{diff['rating_transition']}`) · "
+            f"**Status:** {status_badge} · "
+            f"**Layers:** {assessed_layers}/{total_layers}"
+        )
+        base_total = sum(diff["base_severity_counts"].values())
+        head_tracked_total = sum(diff["head_severity_counts"].values())
+        total_delta = head_tracked_total - base_total
+        total_sign = "+" if total_delta > 0 else ""
+        lines += [
+            "",
+            "| Severity | Base | Head | Delta |",
+            "|---|---:|---:|---:|",
+        ]
+        for sev in TRACKED_SEVERITIES:
+            b = diff["base_severity_counts"][sev]
+            h = diff["head_severity_counts"][sev]
+            d = diff["severity_delta"][sev]
+            sign = "+" if d > 0 else ""
+            lines.append(f"| {sev.capitalize()} | {b} | {h} | {sign}{d} |")
+        lines.append(f"| **Total** | **{base_total}** | **{head_tracked_total}** | **{total_sign}{total_delta}** |")
+
+        added = diff["added_findings"]
+        resolved = diff["resolved_findings"]
+        lines += [
+            "",
+            (
+                f"### Regression Summary (`+{len(added)}` new · `-{len(resolved)}` resolved · "
+                f"`{diff['unchanged_count']}` unchanged)"
+            ),
+            "",
+        ]
+        if added:
+            lines.append("**Newly Introduced Findings:**")
+            for f in added[:max_items]:
+                ctrls = ", ".join(f.get("controls") or [])
+                ctrl_suffix = f" · `{ctrls}`" if ctrls else ""
+                lines.append(
+                    f"- **[{str(f.get('severity', '')).upper()}]** {f.get('title')} "
+                    f"(`{f.get('source')}` / `{f.get('asset')}`){ctrl_suffix}"
+                )
+            if len(added) > max_items:
+                lines.append(f"- _…and {len(added) - max_items} additional new finding(s)_")
+            lines.append("")
+
+        if resolved:
+            lines.append("**Resolved Findings:**")
+            for f in resolved[:max_items]:
+                lines.append(
+                    f"- ~~**[{str(f.get('severity', '')).upper()}]** {f.get('title')}~~ "
+                    f"(`{f.get('source')}` / `{f.get('asset')}`)"
+                )
+            if len(resolved) > max_items:
+                lines.append(f"- _…and {len(resolved) - max_items} additional resolved finding(s)_")
+            lines.append("")
+
+        newly_impacted = ", ".join(f"`{c}`" for c in diff["newly_impacted_controls"]) or "None"
+        newly_cleared = ", ".join(f"`{c}`" for c in diff["newly_cleared_controls"]) or "None"
+        lines += [
+            f"- **Newly Impacted Governance Controls ({len(diff['newly_impacted_controls'])}):** {newly_impacted}",
+            f"- **Newly Cleared Governance Controls ({len(diff['newly_cleared_controls'])}):** {newly_cleared}",
+        ]
+    else:
+        lines += [
+            f"**Executive Rating:** {badge} · **Findings:** {total_head} · "
+            f"**Layers Assessed:** {assessed_layers}/{total_layers}",
+            "",
+            "| Critical | High | Medium | Low | Total |",
+            "|---:|---:|---:|---:|---:|",
+            (
+                f"| {head_sev['critical']} | {head_sev['high']} | {head_sev['medium']} "
+                f"| {head_sev['low']} | **{total_head}** |"
+            ),
+        ]
+        if head.risks:
+            lines += ["", "### Top Risks", ""]
+            for risk in head.risks[:3]:
+                ctrls = ", ".join(f"`{c}`" for c in risk.controls)
+                lines.append(
+                    f"- **{_rating_badge(risk.rating.value)} — {risk.title}** "
+                    f"({risk.count} finding{'s' if risk.count != 1 else ''}; {ctrls})"
+                )
+        impacted = sorted(_impacted_controls(head, head_findings))
+        impacted_str = ", ".join(f"`{c}`" for c in impacted[:12]) or "None"
+        if len(impacted) > 12:
+            impacted_str += f" (+{len(impacted) - 12} more)"
+        lines += [
+            "",
+            f"- **Impacted Governance Controls ({len(impacted)}):** {impacted_str}",
+        ]
+
+    # Artifacts & verification links footer
+    artifact_links: list[str] = []
+    if sarif_url:
+        artifact_links.append(f"[Code Scanning (SARIF)]({sarif_url})")
+    else:
+        artifact_links.append("SARIF: `findings.sarif`")
+
+    if audit_pack_note:
+        artifact_links.append(audit_pack_note)
+    elif run_url:
+        artifact_links.append(f"[Workflow Artifacts & Audit Pack]({run_url})")
+    else:
+        artifact_links.append("Audit Pack: `ai-assess export-audit-pack`")
+
+    if run_url and audit_pack_note:
+        artifact_links.append(f"[Workflow Run]({run_url})")
+
+    lines += [
+        "",
+        "---",
+        " · ".join(artifact_links) + f" · _{head.generator}_",
+    ]
+    return "\n".join(lines) + "\n"
+

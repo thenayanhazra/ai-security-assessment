@@ -131,7 +131,7 @@ results:
 
 Re-render a report from saved findings with `ai-assess render report/findings.json`.
 
-## Historical trend & regression tracking (`ai-assess diff`)
+## Historical trend & regression tracking (`ai-assess diff` & `pr-comment`)
 
 Compare two `findings.json` bundles across releases or pull requests to track added/resolved findings, per-severity deltas, overall rating transitions (e.g., `Red -> Amber`), and newly impacted vs newly cleared governance controls:
 
@@ -142,9 +142,38 @@ ai-assess diff baseline/findings.json current/findings.json \
 
 Pass `--format json` for machine-readable output, and `--fail-on-regression` to exit non-zero whenever new findings, newly impacted governance controls, or an overall rating regression occur.
 
-## CI / Reusable GitHub Action & Code Scanning (SARIF)
+To render a compact, sticky GitHub Pull Request comment (with marker `<!-- ai-security-assessment-pr-comment -->`), run:
 
-Drop the bundled composite GitHub Action directly into any workflow to run `ai-assess`, publish a Red/Amber/Green executive summary table to `$GITHUB_STEP_SUMMARY`, expose `overall-rating` and `findings-count` step outputs, and optionally upload `findings.sarif` to GitHub **Security → Code scanning**:
+```bash
+ai-assess pr-comment current/findings.json \
+  --baseline baseline/findings.json \
+  --out pr-comment.md
+```
+
+## Tamper-evident EU AI Act & ISO/IEC 42001 auditor evidence pack (`export-audit-pack`)
+
+Package any assessment into a deterministic, SHA-256-verified ZIP evidence bundle ready for external auditors, internal assurance, and regulatory filings:
+
+```bash
+ai-assess export-audit-pack report/findings.json \
+  --out report/audit-evidence-pack.zip \
+  --baseline baseline/findings.json \
+  --html report/report.html
+```
+
+The ZIP archive contains:
+
+- `audit-README.md` — plain-language auditor verification guide and framework scope
+- `findings.json` — verbatim copy of the assessment JSON (plus `findings.sarif` if supplied or sibling, and `report.html` if supplied)
+- `executive-summary.md` — executive rating, scope, top risks, KRI-04/severity summary, and optional baseline regression diff
+- `control-attestation-matrix.csv` & `control-attestation-matrix.md` — full 40-control attestation matrix (`Pass`, `Fail`, `Attention`, `Not Assessed`) with linked finding IDs cross-walked across **EU AI Act** (Articles 9, 10, 14, 15, 53, 55, and related clauses), **ISO/IEC 42001**, **NIST AI RMF**, **OWASP LLM & Agentic (ASI)**, and **MITRE ATLAS**
+- `kri-scorecard.json` — structured KRI evaluation (`KRI-04` prompt injection bypass rate, severity counts, layer coverage, and regression status)
+- `manifest.json` — pack schema version, UTC timestamp, generator metadata, and SHA-256 hash + byte size for every bundled artifact
+- `SHA256SUMS.txt` — standard checksums verifiable via `sha256sum -c SHA256SUMS.txt`
+
+## CI / Reusable GitHub Action, PR Comment Bot & Code Scanning (SARIF)
+
+Drop the bundled composite GitHub Action directly into any workflow to run `ai-assess`, publish a Red/Amber/Green executive summary table to `$GITHUB_STEP_SUMMARY`, upload `findings.sarif` to GitHub **Security → Code scanning**, upsert a sticky PR regression comment via `gh api` (zero third-party comment actions), and export a tamper-evident EU AI Act / ISO 42001 auditor evidence pack:
 
 ```yaml
 name: AI Security Assessment
@@ -155,7 +184,8 @@ on:
 
 permissions:
   contents: read
-  security-events: write
+  pull-requests: write       # required when comment-on-pr is "true"
+  security-events: write     # required when upload-sarif is "true"
 
 jobs:
   assess:
@@ -163,15 +193,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - id: ai-assess
-        uses: thenayanhazra/ai-security-assessment@v0.3.0
+        uses: thenayanhazra/ai-security-assessment@main
         with:
-          config: assessment.yaml   # or 'demo' for the bundled no-key demo
-          fail-on: red              # red | amber | none
-          upload-sarif: "true"      # uploads <out-dir>/findings.sarif
+          config: assessment.yaml          # or 'demo' for the bundled no-key demo
+          fail-on: red                     # red | amber | none
+          upload-sarif: "true"             # uploads <out-dir>/findings.sarif
+          baseline-json: baseline/findings.json
+          fail-on-regression: "true"       # fails if new findings or rating regression occur
+          comment-on-pr: "true"            # upserts sticky PR summary comment via gh api
+          export-audit-pack: "true"        # writes <out-dir>/audit-evidence-pack.zip
           out-dir: report
+          github-token: ${{ github.token }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.ai-assess.outputs.audit-pack-path != ''
+        with:
+          name: ai-security-audit-evidence-pack
+          path: ${{ steps.ai-assess.outputs.audit-pack-path }}
 ```
 
 Or run the CLI manually in a custom job:
