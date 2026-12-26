@@ -1,5 +1,5 @@
 name: "AI Security Assessment"
-description: "Run end-to-end AI security assessment (architecture, agent instructions, MCP servers, LLM prompt injection) with executive summary and SARIF upload."
+description: "Run end-to-end AI security assessment (architecture, agent instructions, MCP servers, LLM prompt injection) with executive summary, SARIF upload, PR regression comment bot, and EU AI Act / ISO 42001 auditor evidence pack."
 author: "Nayan Hazra"
 
 branding:
@@ -23,6 +23,26 @@ inputs:
     description: "Output directory for assessment artifacts (findings.json, findings.sarif, report.html, report.md)"
     required: false
     default: "report"
+  baseline-json:
+    description: "Optional path to a baseline findings.json bundle for regression tracking and PR comment diffs"
+    required: false
+    default: ""
+  fail-on-regression:
+    description: "Fail the workflow if regressions are detected against baseline-json (true | false)"
+    required: false
+    default: "false"
+  comment-on-pr:
+    description: "Upsert a sticky AI security assessment summary comment on pull requests (true | false)"
+    required: false
+    default: "false"
+  export-audit-pack:
+    description: "Export a tamper-evident EU AI Act & ISO/IEC 42001 auditor evidence pack ZIP (true | false)"
+    required: false
+    default: "false"
+  github-token:
+    description: "GitHub token used to upsert PR comments via gh api (requires pull-requests: write when comment-on-pr is true)"
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   overall-rating:
@@ -31,6 +51,9 @@ outputs:
   findings-count:
     description: "Total number of normalized findings across all assessed areas"
     value: ${{ steps.assess.outputs.findings-count }}
+  audit-pack-path:
+    description: "Path to the exported tamper-evident auditor evidence pack ZIP when export-audit-pack is true"
+    value: ${{ steps.audit-pack.outputs.audit-pack-path }}
 
 runs:
   using: "composite"
@@ -97,12 +120,96 @@ runs:
                 fh.write("\n".join(lines))
         PY
 
+    - name: Export Auditor Evidence Pack
+      id: audit-pack
+      if: ${{ inputs.export-audit-pack == 'true' }}
+      shell: bash
+      env:
+        ASSESS_OUT_DIR: ${{ inputs.out-dir }}
+        BASELINE_JSON: ${{ inputs.baseline-json }}
+      run: |
+        set -euo pipefail
+        PACK_PATH="${ASSESS_OUT_DIR}/audit-evidence-pack.zip"
+        CMD=(ai-assess export-audit-pack "${ASSESS_OUT_DIR}/findings.json" --out "$PACK_PATH")
+        if [ -f "${ASSESS_OUT_DIR}/findings.sarif" ]; then
+          CMD+=(--sarif "${ASSESS_OUT_DIR}/findings.sarif")
+        fi
+        if [ -f "${ASSESS_OUT_DIR}/report.html" ]; then
+          CMD+=(--html "${ASSESS_OUT_DIR}/report.html")
+        fi
+        if [ -n "$BASELINE_JSON" ] && [ -f "$BASELINE_JSON" ]; then
+          CMD+=(--baseline "$BASELINE_JSON")
+        fi
+        "${CMD[@]}"
+        echo "audit-pack-path=${PACK_PATH}" >> "$GITHUB_OUTPUT"
+
     - name: Upload SARIF to GitHub Code Scanning
       if: ${{ always() && inputs.upload-sarif == 'true' }}
       uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v3
       with:
         sarif_file: ${{ inputs.out-dir }}/findings.sarif
         category: ai-security-assessment
+
+    - name: Upsert sticky PR comment
+      if: ${{ always() && inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        ASSESS_OUT_DIR: ${{ inputs.out-dir }}
+        BASELINE_JSON: ${{ inputs.baseline-json }}
+        UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+        EXPORT_AUDIT_PACK: ${{ inputs.export-audit-pack }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        CODE_SCANNING_URL: ${{ github.server_url }}/${{ github.repository }}/security/code-scanning
+      run: |
+        set -euo pipefail
+        if [ ! -f "${ASSESS_OUT_DIR}/findings.json" ]; then
+          echo "::warning::findings.json not found; skipping PR comment"
+          exit 0
+        fi
+
+        COMMENT_FILE="${ASSESS_OUT_DIR}/pr-comment.md"
+        CMD=(ai-assess pr-comment "${ASSESS_OUT_DIR}/findings.json" --out "$COMMENT_FILE" --run-url "$RUN_URL")
+        if [ -n "$BASELINE_JSON" ] && [ -f "$BASELINE_JSON" ]; then
+          CMD+=(--baseline "$BASELINE_JSON")
+        fi
+        if [ "$UPLOAD_SARIF" = "true" ]; then
+          CMD+=(--sarif-url "$CODE_SCANNING_URL")
+        fi
+        if [ "$EXPORT_AUDIT_PACK" = "true" ]; then
+          CMD+=(--audit-pack-note "Auditor Evidence Pack: \`${ASSESS_OUT_DIR}/audit-evidence-pack.zip\`")
+        fi
+        "${CMD[@]}"
+
+        MARKER="<!-- ai-security-assessment-pr-comment -->"
+        EXISTING_ID="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+          --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1 || true)"
+
+        if [ -n "$EXISTING_ID" ]; then
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${EXISTING_ID}" \
+            -F "body=@${COMMENT_FILE}" >/dev/null
+        else
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            -F "body=@${COMMENT_FILE}" >/dev/null
+        fi
+
+    - name: Enforce regression gate
+      if: ${{ inputs.fail-on-regression == 'true' }}
+      shell: bash
+      env:
+        ASSESS_OUT_DIR: ${{ inputs.out-dir }}
+        BASELINE_JSON: ${{ inputs.baseline-json }}
+      run: |
+        set -euo pipefail
+        if [ -z "$BASELINE_JSON" ] || [ ! -f "$BASELINE_JSON" ]; then
+          echo "::warning::fail-on-regression is true, but baseline-json ('${BASELINE_JSON}') was not found; skipping regression gate"
+          exit 0
+        fi
+        if ! ai-assess diff "$BASELINE_JSON" "${ASSESS_OUT_DIR}/findings.json" --fail-on-regression; then
+          echo "::error::AI Security Assessment detected a regression against ${BASELINE_JSON}"
+          exit 1
+        fi
 
     - name: Enforce rating gate
       shell: bash

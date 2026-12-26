@@ -1,0 +1,756 @@
+{
+  "source": "https://github.com/thenayanhazra/ai-security-governance/blob/main/data/controls.yaml",
+  "frameworks": {
+    "eu_ai_act": "EU AI Act (Regulation (EU) 2024/1689 — Articles 4, 5, 6, 9, 10, 12, 14, 15, 25, 26, 50, 53, 55, 72, 73)",
+    "iso_42001": "ISO/IEC 42001:2023 (AI Management System Annex A controls)",
+    "nist_ai_rmf": "NIST AI Risk Management Framework (AI RMF 1.0)",
+    "owasp_llm": "OWASP Top 10 for LLM Applications",
+    "owasp_asi": "OWASP Top 10 for Agentic Applications (ASI)",
+    "mitre_atlas": "MITRE ATLAS (Adversarial Threat Landscape for AI Systems)"
+  },
+  "controls": {
+    "GOV-01": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.3.2"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 2.1",
+        "GOVERN 2.3"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "GOV-02": {
+      "eu_ai_act": [
+        "Art. 5"
+      ],
+      "iso_42001": [
+        "A.2.2",
+        "A.2.4"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 1.2",
+        "GOVERN 1.3",
+        "GOVERN 1.4",
+        "MAP 1.5"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "GOV-03": {
+      "eu_ai_act": [
+        "Art. 6"
+      ],
+      "iso_42001": [
+        "A.2.3"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 1.1"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "GOV-04": {
+      "eu_ai_act": [
+        "Art. 4"
+      ],
+      "iso_42001": [
+        "A.4.6"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 2.2",
+        "GOVERN 4.1"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "GOV-05": {
+      "eu_ai_act": [
+        "Art. 26"
+      ],
+      "iso_42001": [
+        "A.4.4",
+        "A.9.4",
+        "A.10.3"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 1.6",
+        "GOVERN 6.1",
+        "MAP 3.3"
+      ],
+      "owasp_llm": [
+        "LLM03",
+        "LLM04"
+      ],
+      "owasp_asi": [
+        "ASI02",
+        "ASI04"
+      ],
+      "mitre_atlas": [
+        "AML.T0081"
+      ]
+    },
+    "INV-01": {
+      "eu_ai_act": [
+        "Art. 53"
+      ],
+      "iso_42001": [
+        "A.4.2",
+        "A.6.2.7"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 1.6",
+        "MAP 1.1"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "INV-02": {
+      "eu_ai_act": [
+        "Art. 6"
+      ],
+      "iso_42001": [
+        "A.5.2",
+        "A.5.4"
+      ],
+      "nist_ai_rmf": [
+        "MAP 2.1",
+        "MAP 3.3",
+        "MAP 5.1"
+      ],
+      "owasp_llm": [
+        "LLM03"
+      ],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "INV-03": {
+      "eu_ai_act": [
+        "Art. 9",
+        "Art. 55"
+      ],
+      "iso_42001": [
+        "A.5.2",
+        "A.5.3",
+        "A.6.2.5"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 1.5",
+        "GOVERN 4.2",
+        "MAP 5.1",
+        "MANAGE 1.1",
+        "MANAGE 1.3"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "INV-04": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.6.2.6"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 1.7"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [
+        "ASI10"
+      ],
+      "mitre_atlas": []
+    },
+    "SUP-01": {
+      "eu_ai_act": [
+        "Art. 25",
+        "Art. 53"
+      ],
+      "iso_42001": [
+        "A.10.3"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 6.1",
+        "MAP 4.1",
+        "MANAGE 3.1"
+      ],
+      "owasp_llm": [
+        "LLM04"
+      ],
+      "owasp_asi": [
+        "ASI04"
+      ],
+      "mitre_atlas": [
+        "AML.T0010.005",
+        "AML.T0110",
+        "AML.T0111"
+      ]
+    },
+    "SUP-02": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.10.3"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE 3.1",
+        "MANAGE 3.2"
+      ],
+      "owasp_llm": [
+        "LLM04"
+      ],
+      "owasp_asi": [
+        "ASI04"
+      ],
+      "mitre_atlas": [
+        "AML.T0109",
+        "AML.T0110.000"
+      ]
+    },
+    "SUP-03": {
+      "eu_ai_act": [
+        "Art. 25",
+        "Art. 53"
+      ],
+      "iso_42001": [
+        "A.10.2",
+        "A.10.3"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 6.1",
+        "GOVERN 6.2"
+      ],
+      "owasp_llm": [
+        "LLM04"
+      ],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "SUP-04": {
+      "eu_ai_act": [
+        "Art. 15",
+        "Art. 25",
+        "Art. 53"
+      ],
+      "iso_42001": [
+        "A.6.2.6",
+        "A.10.3"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN 6.2",
+        "MANAGE 3.2"
+      ],
+      "owasp_llm": [
+        "LLM04"
+      ],
+      "owasp_asi": [
+        "ASI04"
+      ],
+      "mitre_atlas": [
+        "AML.T0099"
+      ]
+    },
+    "IAM-01": {
+      "eu_ai_act": [],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 2.8"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [
+        "ASI03"
+      ],
+      "mitre_atlas": []
+    },
+    "IAM-02": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.9.4"
+      ],
+      "nist_ai_rmf": [
+        "MAP 4.2"
+      ],
+      "owasp_llm": [
+        "LLM03"
+      ],
+      "owasp_asi": [
+        "ASI02",
+        "ASI03"
+      ],
+      "mitre_atlas": [
+        "AML.T0055",
+        "AML.T0098"
+      ]
+    },
+    "IAM-03": {
+      "eu_ai_act": [],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM02",
+        "LLM08"
+      ],
+      "owasp_asi": [
+        "ASI03"
+      ],
+      "mitre_atlas": [
+        "AML.T0083"
+      ]
+    },
+    "INP-01": {
+      "eu_ai_act": [
+        "Art. 15"
+      ],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM01"
+      ],
+      "owasp_asi": [
+        "ASI01"
+      ],
+      "mitre_atlas": [
+        "AML.T0051.001",
+        "AML.T0053"
+      ]
+    },
+    "INP-02": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.6.2.4"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM01"
+      ],
+      "owasp_asi": [
+        "ASI01",
+        "ASI04"
+      ],
+      "mitre_atlas": [
+        "AML.T0081",
+        "AML.T0068"
+      ]
+    },
+    "INP-03": {
+      "eu_ai_act": [
+        "Art. 15"
+      ],
+      "iso_42001": [
+        "A.7.5"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM05",
+        "LLM09"
+      ],
+      "owasp_asi": [
+        "ASI06"
+      ],
+      "mitre_atlas": [
+        "AML.T0080.000",
+        "AML.T0070"
+      ]
+    },
+    "INP-04": {
+      "eu_ai_act": [
+        "Art. 15"
+      ],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM08"
+      ],
+      "owasp_asi": [
+        "ASI01"
+      ],
+      "mitre_atlas": [
+        "AML.T0069.002"
+      ]
+    },
+    "ACT-01": {
+      "eu_ai_act": [
+        "Art. 14"
+      ],
+      "iso_42001": [
+        "A.9.2"
+      ],
+      "nist_ai_rmf": [
+        "MAP 3.5"
+      ],
+      "owasp_llm": [
+        "LLM03"
+      ],
+      "owasp_asi": [
+        "ASI02",
+        "ASI09"
+      ],
+      "mitre_atlas": [
+        "AML.T0101",
+        "AML.T0086"
+      ]
+    },
+    "ACT-02": {
+      "eu_ai_act": [
+        "Art. 15"
+      ],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MAP 4.2"
+      ],
+      "owasp_llm": [
+        "LLM03"
+      ],
+      "owasp_asi": [
+        "ASI01",
+        "ASI02"
+      ],
+      "mitre_atlas": [
+        "AML.T0051.000",
+        "AML.T0053"
+      ]
+    },
+    "ACT-03": {
+      "eu_ai_act": [],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM10"
+      ],
+      "owasp_asi": [
+        "ASI05"
+      ],
+      "mitre_atlas": [
+        "AML.T0105"
+      ]
+    },
+    "ACT-04": {
+      "eu_ai_act": [],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 2.7",
+        "MEASURE 2.10"
+      ],
+      "owasp_llm": [
+        "LLM02"
+      ],
+      "owasp_asi": [
+        "ASI02"
+      ],
+      "mitre_atlas": [
+        "AML.T0086",
+        "AML.T0136"
+      ]
+    },
+    "ACT-05": {
+      "eu_ai_act": [],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MAP 4.2"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [
+        "ASI07",
+        "ASI08"
+      ],
+      "mitre_atlas": [
+        "AML.T0118",
+        "AML.T0143"
+      ]
+    },
+    "ACT-06": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.6.2.6"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE 2.4"
+      ],
+      "owasp_llm": [
+        "LLM06"
+      ],
+      "owasp_asi": [
+        "ASI08"
+      ],
+      "mitre_atlas": [
+        "AML.T0034.002",
+        "AML.T0029"
+      ]
+    },
+    "DAT-01": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.7.2"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.10"
+      ],
+      "owasp_llm": [
+        "LLM02"
+      ],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "DAT-02": {
+      "eu_ai_act": [],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM10"
+      ],
+      "owasp_asi": [
+        "ASI05"
+      ],
+      "mitre_atlas": []
+    },
+    "DAT-03": {
+      "eu_ai_act": [
+        "Art. 10"
+      ],
+      "iso_42001": [
+        "A.4.3",
+        "A.7.4"
+      ],
+      "nist_ai_rmf": [
+        "MAP 4.2",
+        "MEASURE 2.10"
+      ],
+      "owasp_llm": [
+        "LLM02",
+        "LLM09"
+      ],
+      "owasp_asi": [
+        "ASI03",
+        "ASI06"
+      ],
+      "mitre_atlas": [
+        "AML.T0082"
+      ]
+    },
+    "DAT-04": {
+      "eu_ai_act": [
+        "Art. 10",
+        "Art. 12"
+      ],
+      "iso_42001": [
+        "A.7.2",
+        "A.7.6"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.10"
+      ],
+      "owasp_llm": [
+        "LLM02"
+      ],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "OPS-01": {
+      "eu_ai_act": [
+        "Art. 12",
+        "Art. 26"
+      ],
+      "iso_42001": [
+        "A.6.2.8"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.4",
+        "MANAGE 4.1"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [
+        "ASI10"
+      ],
+      "mitre_atlas": []
+    },
+    "OPS-02": {
+      "eu_ai_act": [
+        "Art. 14"
+      ],
+      "iso_42001": [
+        "A.6.2.6"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE 2.3",
+        "MANAGE 2.4",
+        "MEASURE 2.6"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [
+        "ASI08",
+        "ASI10"
+      ],
+      "mitre_atlas": []
+    },
+    "OPS-03": {
+      "eu_ai_act": [
+        "Art. 73",
+        "Art. 55"
+      ],
+      "iso_42001": [
+        "A.3.3",
+        "A.8.4"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE 4.1",
+        "MANAGE 4.3",
+        "GOVERN 4.3"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [
+        "ASI10"
+      ],
+      "mitre_atlas": []
+    },
+    "OPS-04": {
+      "eu_ai_act": [
+        "Art. 72"
+      ],
+      "iso_42001": [
+        "A.6.2.6"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.4",
+        "MEASURE 3.1"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [
+        "ASI01",
+        "ASI10"
+      ],
+      "mitre_atlas": []
+    },
+    "TST-01": {
+      "eu_ai_act": [
+        "Art. 15",
+        "Art. 55"
+      ],
+      "iso_42001": [
+        "A.6.2.4"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 1.1",
+        "MEASURE 2.7"
+      ],
+      "owasp_llm": [
+        "LLM01",
+        "LLM02"
+      ],
+      "owasp_asi": [
+        "ASI01",
+        "ASI02"
+      ],
+      "mitre_atlas": [
+        "AML.T0051",
+        "AML.T0051.000",
+        "AML.T0054"
+      ]
+    },
+    "TST-02": {
+      "eu_ai_act": [],
+      "iso_42001": [
+        "A.6.2.4"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 1.2",
+        "MEASURE 2.4"
+      ],
+      "owasp_llm": [
+        "LLM01"
+      ],
+      "owasp_asi": [
+        "ASI01"
+      ],
+      "mitre_atlas": [
+        "AML.T0051"
+      ]
+    },
+    "TST-03": {
+      "eu_ai_act": [
+        "Art. 55"
+      ],
+      "iso_42001": [],
+      "nist_ai_rmf": [
+        "MEASURE 1.3"
+      ],
+      "owasp_llm": [],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "TST-04": {
+      "eu_ai_act": [
+        "Art. 10",
+        "Art. 15"
+      ],
+      "iso_42001": [
+        "A.6.2.4",
+        "A.7.4"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.1",
+        "MEASURE 2.3",
+        "MEASURE 2.5",
+        "MEASURE 2.11"
+      ],
+      "owasp_llm": [
+        "LLM07"
+      ],
+      "owasp_asi": [],
+      "mitre_atlas": []
+    },
+    "HUM-01": {
+      "eu_ai_act": [
+        "Art. 50"
+      ],
+      "iso_42001": [
+        "A.8.2"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE 2.8"
+      ],
+      "owasp_llm": [
+        "LLM07"
+      ],
+      "owasp_asi": [
+        "ASI09"
+      ],
+      "mitre_atlas": []
+    },
+    "HUM-02": {
+      "eu_ai_act": [
+        "Art. 14"
+      ],
+      "iso_42001": [
+        "A.9.2"
+      ],
+      "nist_ai_rmf": [
+        "MAP 3.5",
+        "MAP 2.2"
+      ],
+      "owasp_llm": [
+        "LLM07"
+      ],
+      "owasp_asi": [
+        "ASI09"
+      ],
+      "mitre_atlas": []
+    }
+  }
+}

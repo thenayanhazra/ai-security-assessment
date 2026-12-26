@@ -111,6 +111,42 @@ def cmd_diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pr_comment(args: argparse.Namespace) -> int:
+    from ai_security_assessment.diff import render_pr_comment
+
+    rendered = render_pr_comment(
+        args.findings,
+        baseline_path=args.baseline,
+        sarif_url=args.sarif_url,
+        audit_pack_note=args.audit_pack_note,
+        run_url=args.run_url,
+    )
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(rendered, encoding="utf-8")
+    else:
+        sys.stdout.write(rendered)
+    return 0
+
+
+def cmd_export_audit_pack(args: argparse.Namespace) -> int:
+    from ai_security_assessment.audit_pack import export_audit_pack
+
+    manifest = export_audit_pack(
+        args.findings,
+        args.out,
+        sarif_path=args.sarif,
+        baseline_path=args.baseline,
+        html_path=args.html,
+    )
+    meta = manifest["assessment"]
+    print(
+        f"Exported tamper-evident auditor evidence pack: {args.out} "
+        f"({len(manifest['artifacts'])} hashed artifacts · overall {meta['overall']})"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="ai-assess",
@@ -149,6 +185,37 @@ def main(argv: list[str] | None = None) -> int:
         help="exit non-zero if new findings, newly impacted controls, or a rating regression are detected",
     )
     diff.set_defaults(func=cmd_diff)
+
+    pr_comment = sub.add_parser(
+        "pr-comment",
+        help="render a compact sticky GitHub PR comment from findings.json (with optional baseline diff)",
+    )
+    pr_comment.add_argument("findings", type=Path, help="head/current findings.json path")
+    pr_comment.add_argument(
+        "--baseline", type=Path, default=None, help="optional baseline findings.json for regression diff"
+    )
+    pr_comment.add_argument(
+        "--out", type=Path, default=None, help="write PR comment Markdown to a file instead of stdout"
+    )
+    pr_comment.add_argument("--sarif-url", default="", help="optional link to GitHub Code Scanning / SARIF results")
+    pr_comment.add_argument("--audit-pack-note", default="", help="optional label or link for the exported audit pack")
+    pr_comment.add_argument("--run-url", default="", help="optional link to the CI workflow run")
+    pr_comment.set_defaults(func=cmd_pr_comment)
+
+    audit = sub.add_parser(
+        "export-audit-pack",
+        help="export a tamper-evident EU AI Act & ISO/IEC 42001 auditor evidence pack ZIP bundle",
+    )
+    audit.add_argument("findings", type=Path, help="path to findings.json")
+    audit.add_argument("--out", type=Path, required=True, help="output ZIP path (e.g. audit-evidence-pack.zip)")
+    audit.add_argument(
+        "--sarif", type=Path, default=None, help="optional findings.sarif path (auto-detected if sibling)"
+    )
+    audit.add_argument(
+        "--baseline", type=Path, default=None, help="optional baseline findings.json for regression section"
+    )
+    audit.add_argument("--html", type=Path, default=None, help="optional report.html to bundle verbatim")
+    audit.set_defaults(func=cmd_export_audit_pack)
 
     args = p.parse_args(argv)
     return args.func(args)

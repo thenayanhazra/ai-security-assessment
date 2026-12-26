@@ -167,8 +167,24 @@ def test_composite_action_yml_is_valid_and_pinned() -> None:
     data = yaml.safe_load(raw)
 
     assert data["branding"] == {"icon": "shield", "color": "green"}
-    assert set(data["inputs"]) >= {"config", "fail-on", "upload-sarif", "out-dir"}
-    assert set(data["outputs"]) >= {"overall-rating", "findings-count"}
+    assert set(data["inputs"]) >= {
+        "config",
+        "fail-on",
+        "upload-sarif",
+        "out-dir",
+        "baseline-json",
+        "fail-on-regression",
+        "comment-on-pr",
+        "export-audit-pack",
+        "github-token",
+    }
+    assert data["inputs"]["baseline-json"]["default"] == ""
+    assert data["inputs"]["fail-on-regression"]["default"] == "false"
+    assert data["inputs"]["comment-on-pr"]["default"] == "false"
+    assert data["inputs"]["export-audit-pack"]["default"] == "false"
+    assert data["inputs"]["github-token"]["default"] == "${{ github.token }}"
+
+    assert set(data["outputs"]) >= {"overall-rating", "findings-count", "audit-pack-path"}
     assert data["runs"]["using"] == "composite"
 
     steps = data["runs"]["steps"]
@@ -181,3 +197,76 @@ def test_composite_action_yml_is_valid_and_pinned() -> None:
 
     assert "GITHUB_STEP_SUMMARY" in raw
     assert "GITHUB_OUTPUT" in raw
+    assert "<!-- ai-security-assessment-pr-comment -->" in raw
+    assert "ai-assess export-audit-pack" in raw
+    assert "ai-assess pr-comment" in raw
+    assert "gh api --method PATCH" in raw
+    assert "gh api --method POST" in raw
+
+
+def test_pr_comment_without_and_with_baseline_and_cli(tmp_path: Path, capsys) -> None:
+    from ai_security_assessment.diff import PR_COMMENT_MARKER, render_pr_comment
+
+    existing = _finding("F-1", title="Medium issue", severity=Severity.medium, controls=["OPS-01"])
+    new_high = _finding(
+        "F-2",
+        source=Source.mcp_redteam,
+        rule="EXFIL",
+        title="MCP tool exfiltration",
+        severity=Severity.high,
+        asset="mcp://payments",
+        controls=["INP-01", "IAM-03"],
+    )
+    resolved_crit = _finding(
+        "F-3",
+        rule="Elevation of Privilege",
+        title="Privileged root container",
+        severity=Severity.critical,
+        asset="Deployment/admin",
+        controls=["ACT-03"],
+    )
+
+    base_path = _write(
+        tmp_path / "base.json",
+        _assessment(name="Base", when="2026-11-01", overall=Rating.amber, findings=[existing, resolved_crit]),
+    )
+    head_path = _write(
+        tmp_path / "head.json",
+        _assessment(name="Head", when="2026-12-01", overall=Rating.red, findings=[existing, new_high]),
+    )
+
+    # Without baseline
+    no_base = render_pr_comment(
+        head_path,
+        sarif_url="https://github.com/org/repo/security/code-scanning",
+        audit_pack_note="Auditor Evidence Pack: `report/audit-evidence-pack.zip`",
+    )
+    assert no_base.startswith(PR_COMMENT_MARKER)
+    assert "🔴 Red" in no_base
+    assert "| Critical | High | Medium | Low | Total |" in no_base
+    assert "`IAM-03`" in no_base and "`INP-01`" in no_base
+    assert "Code Scanning (SARIF)" in no_base
+    assert "audit-evidence-pack.zip" in no_base
+
+    # With baseline (both new and resolved findings)
+    with_base = render_pr_comment(head_path, baseline_path=base_path)
+    assert with_base.startswith(PR_COMMENT_MARKER)
+    assert "Amber -> Red" in with_base
+    assert "Regression Detected" in with_base
+    assert "| Severity | Base | Head | Delta |" in with_base
+    assert "MCP tool exfiltration" in with_base
+    assert "Privileged root container" in with_base
+    assert "Newly Impacted Governance Controls (2)" in with_base
+    assert "`IAM-03`" in with_base and "`INP-01`" in with_base
+    assert "Newly Cleared Governance Controls (1)" in with_base
+    assert "`ACT-03`" in with_base
+
+    # CLI writing to file and stdout
+    out_md = tmp_path / "out" / "pr-comment.md"
+    rc = main(["pr-comment", str(head_path), "--baseline", str(base_path), "--out", str(out_md)])
+    assert rc == 0
+    assert out_md.read_text(encoding="utf-8") == with_base
+
+    rc_stdout = main(["pr-comment", str(head_path)])
+    assert rc_stdout == 0
+    assert PR_COMMENT_MARKER in capsys.readouterr().out

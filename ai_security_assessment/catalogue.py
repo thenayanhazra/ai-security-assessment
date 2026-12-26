@@ -27,6 +27,11 @@ def controls() -> dict[str, Any]:
     return json.loads((_DATA / "controls.json").read_text())
 
 
+@cache
+def crosswalk() -> dict[str, Any]:
+    return json.loads((_DATA / "crosswalk.json").read_text())
+
+
 def classify(source: str, key: str, default_theme: str) -> tuple[str, list[str]]:
     """Return (theme, controls) for a tool-native identifier."""
     entry = mapping().get(source, {}).get(key, {"theme": default_theme})
