@@ -167,6 +167,7 @@ def test_composite_action_yml_is_valid_and_pinned() -> None:
     data = yaml.safe_load(raw)
 
     assert data["branding"] == {"icon": "shield", "color": "green"}
+    assert len(data["description"]) <= 125
     assert set(data["inputs"]) >= {
         "config",
         "fail-on",

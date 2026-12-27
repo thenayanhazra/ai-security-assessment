@@ -5,6 +5,19 @@ All notable changes to `ai-security-assessment` (`ai-assess`) are documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-27
+
+### Added
+- **Tamper-evident EU AI Act & ISO/IEC 42001 Auditor Evidence Pack** (`ai-assess export-audit-pack`) bundling `manifest.json`, `SHA256SUMS.txt`, 40-control attestation matrix (`.csv`/`.md`), `kri-scorecard.json`, `findings.json`, `findings.sarif`, and `audit-README.md`.
+- **Sticky PR Regression Comment Bot** (`ai-assess pr-comment` and `comment-on-pr`, `baseline-json`, `fail-on-regression`, `export-audit-pack` inputs in `action.yml`).
+
+### Changed
+- Updated bundled `Dockerfile` default `AGENTLINT_VERSION` to `0.4.0` and aligned optional dependency name to `mcp-adversarial-harness`.
+- Added the `pypi` GitHub Environment to `.github/workflows/release.yml` for PyPI OIDC Trusted Publishing.
+
+### Fixed
+- Shortened `action.yml` `description` to 113 characters to satisfy GitHub Actions Marketplace's 125-character limit.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

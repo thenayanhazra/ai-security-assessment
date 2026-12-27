@@ -1,5 +1,5 @@
 name: "AI Security Assessment"
-description: "Run end-to-end AI security assessment (architecture, agent instructions, MCP servers, LLM prompt injection) with executive summary, SARIF upload, PR regression comment bot, and EU AI Act / ISO 42001 auditor evidence pack."
+description: "Four-layer AI security assessment (IaC, skills, MCP, prompts) with SARIF, PR comments, and EU AI Act audit packs."
 author: "Nayan Hazra"
 
 branding:

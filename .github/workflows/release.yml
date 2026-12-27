@@ -89,6 +89,9 @@ jobs:
     if: vars.ENABLE_PYPI_PUBLISH == 'true'
     needs: release
     runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/ai-security-assessment
     permissions:
       contents: read
       id-token: write

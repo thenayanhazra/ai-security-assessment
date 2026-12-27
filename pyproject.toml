@@ -1,6 +1,6 @@
 [project]
 name = "ai-security-assessment"
-version = "0.3.0"
+version = "0.4.0"
 description = "Run four open-source AI security tools against one target and produce a single executive report"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -11,7 +11,7 @@ dependencies = ["pydantic>=2.6,<3", "PyYAML>=6,<7", "Jinja2>=3.1,<4"]
 [project.optional-dependencies]
 tools = [
   "ai-threat-modelling-engine @ git+https://github.com/thenayanhazra/ai-threat-modelling-engine",
-  "mcp-redteam @ git+https://github.com/thenayanhazra/mcp-adversarial-harness",
+  "mcp-adversarial-harness @ git+https://github.com/thenayanhazra/mcp-adversarial-harness",
   "llm-injection-fuzzer @ git+https://github.com/thenayanhazra/llm-prompt-injection-fuzzer",
 ]
 dev = ["pytest>=8,<10", "ruff>=0.8,<1"]
