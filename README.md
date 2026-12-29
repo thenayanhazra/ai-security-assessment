@@ -1,6 +1,7 @@
 # AI Security Assessment
 
 [![CI](https://github.com/thenayanhazra/ai-security-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/thenayanhazra/ai-security-assessment/actions/workflows/ci.yml)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-AI%20Security%20Assessment-16a34a?logo=github)](https://github.com/marketplace/actions/ai-security-assessment)
 [![Live Sample Report](https://img.shields.io/badge/Sample_Report-Live_Demo-1f3a5f)](https://thenayanhazra.github.io/ai-security-assessment/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
