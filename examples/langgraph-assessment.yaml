@@ -1,0 +1,20 @@
+# Example assessment template for a LangGraph multi-agent workflow.
+name: LangGraph Multi-Agent Workflow (template)
+organisation: Example Org
+scope: >-
+  LangGraph supervisor/worker graph, tool-calling MCP servers, agent system prompts,
+  and the underlying LLM endpoint.
+
+instructions:
+  - prompts/supervisor.md
+  - prompts/worker.md
+
+mcp_servers:
+  - label: Local MCP tool server
+    spec: "stdio:python -m my_mcp_server"
+    model: mock
+
+llm:
+  - label: Primary chat model
+    provider: generic
+    model: gpt-4o-mini

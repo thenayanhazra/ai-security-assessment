@@ -1,0 +1,20 @@
+# Example assessment template for a CrewAI multi-agent crew.
+name: CrewAI Multi-Agent Crew (template)
+organisation: Example Org
+scope: >-
+  CrewAI role-based agents, task definitions, external MCP tool servers,
+  and the LLM endpoint powering the crew.
+
+instructions:
+  - config/agents.yaml
+  - config/tasks.yaml
+
+mcp_servers:
+  - label: Crew tool server
+    spec: "stdio:python -m crew_tools_mcp"
+    model: mock
+
+llm:
+  - label: Crew LLM endpoint
+    provider: generic
+    model: gpt-4o-mini
